@@ -1,0 +1,31 @@
+.fx{display:grid;gap:18px;min-width:0;grid-template-columns:minmax(0,1fr);font-size:14px;line-height:1.55}
+.fx :is(h2,h3,p){margin:0}.fx h2{font-size:19px;letter-spacing:-.5px}.fx h3{font-size:15px;margin-top:5px}
+.fx .box{min-width:0}.fx .box>p{margin:10px 0}.fx small{display:block;color:#61718c;font-size:12px}
+.fx .fxTabs{display:flex;gap:18px;overflow-x:auto;border-bottom:1px solid #d9e0ea}
+.fx .fxTabs .btn{border-radius:0;padding:0 2px 11px;background:none;box-shadow:none;border:none;border-bottom:3px solid transparent;white-space:nowrap;color:#606f87}
+.fx .fxTabs .active,.fx .fxTabs .btn:hover{color:#184ecf;border-bottom-color:#2059eb}
+.fxStatus:empty{display:none}.fxStatus{padding:10px 15px;background:#fff5d9;color:#853c0b;border-radius:10px}
+.fxStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid #dfe5ef;border-radius:16px;background:#fff;padding:20px 6px}
+.fxStats>div{display:grid;gap:3px;padding:0 20px;border-right:1px solid #e3e9f1}
+.fxStats>div:last-child{border:none}.fxStats span{font-weight:600;color:#445372}.fxStats strong{font-size:31px;line-height:1.35;color:#153a82;letter-spacing:-1px}
+.fxStats>div:nth-child(2) strong{color:#087858}.fxStats>div:nth-child(3) strong{color:#6a45ba}
+.fxRow{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center}.fxBetween{justify-content:space-between}
+.fxSplit{display:grid;grid-template-columns:minmax(275px,0.85fr) minmax(0,1.45fr);align-items:start;gap:18px}
+.fx .fxList{padding:6px;overflow:auto;max-height:810px}.fxIdea{width:100%;background:none;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid transparent;padding:13px 14px;color:#122444;border-radius:10px;font:inherit;cursor:pointer}
+.fxIdea:hover{background:#f4f7fb}.fxIdea.picked{background:#edf4ff;border-color:#bfd5ff;color:#164bc4}
+.fxScore{display:grid;justify-items:end;gap:3px;color:#1c52cc}.fxScore meter{width:57px;height:9px}.fxScore meter::-webkit-meter-optimum-value{background:#2465e8}
+.fx .fxPanel{padding:0;overflow:hidden}.fxLead{padding:23px 25px;background:#153a85;color:white}.fx .fxLead h2{font-size:26px;margin:9px 0 4px;color:#fff}.fxLead p{color:#ecf4ff;line-height:1.65;margin-bottom:15px}.fxLead .fxRow{justify-content:space-between;font-size:13px;color:#e1eeff}
+.fxBody,.fxForm{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}.fx .fxBody{padding:22px}
+.fx .fxReference{display:flex;align-items:center;justify-content:space-between;color:#132b4e;border-bottom:1px solid #edf1f7;padding-bottom:9px}
+.fxApp{display:flex;gap:10px;align-items:center;white-space:normal;min-width:175px;max-width:430px;overflow-wrap:anywhere}
+.fxApp img{display:block;background:#eef2f8;flex-shrink:0;object-fit:cover;border-radius:10px}.fxApp img[hidden]{display:none}.fxApp strong{font-weight:600}
+.fx a{color:#1a54d3;text-decoration:none}.fx summary{cursor:pointer;color:#194db9;font-weight:600}
+.fx .fxSub,.fxNote{color:#53667d;font-size:13px}.fx details p{margin:10px 0;white-space:normal;max-width:680px}
+.fx label{font-size:13px;font-weight:600;color:#354967;display:flex;align-items:center;gap:8px}
+.fx select,.fx input:not([type=checkbox],[type=file]),.fx textarea{font:inherit;max-width:100%;min-height:39px;background:white;border-radius:8px;border:1px solid #d0dcea;padding:8px 11px;color:#152b49}
+.fx .select{max-width:100%;min-width:0}.fx .select select{padding-right:34px;overflow:hidden;text-overflow:ellipsis}
+.fx input[type=number]{width:140px}.fx input[type=checkbox]{width:17px;height:17px;accent-color:#225ee3}
+.fx .fxForm>label:has(textarea),.fx .fxForm>label:has(input:not([type=checkbox])){display:grid;gap:6px}.fx textarea{resize:vertical}
+.fx .fxPath{overflow-wrap:anywhere}.fx .btn{cursor:pointer}.fx .table-wrap{overflow:auto}.fx .table-wrap td{max-width:410px;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:1150px){.fxStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 0}.fxStats>div:nth-child(2){border-right:none}}
+@media(max-width:750px){.fxSplit{grid-template-columns:minmax(0,1fr)}.fx .fxList{max-height:248px}.fxStats>div{padding:0 11px}.fxStats span{font-size:12px}.fxStats strong{font-size:25px}.fx .fxBody,.fxLead{padding:16px}.fx .fxRow label{flex-wrap:wrap;max-width:100%}.fx .fxTabs{gap:15px}.fx .fxRow .select{flex:auto}.fx .fxStats small{font-size:11px}.fx .fxApp{min-width:142px}}

@@ -67,7 +67,7 @@ async function mcpRequest(request,env){
   if(m?.jsonrpc!=='2.0'||typeof m.method!=='string'||Object.hasOwn(m,'id')&&!(m.id===null||typeof m.id==='string'||Number.isInteger(m.id)))return error(null,-32600,'Invalid Request');
   if(!Object.hasOwn(m,'id'))return new Response(null,{status:202});
   const result=value=>json({jsonrpc:'2.0',id:m.id,result:value});
-  const capabilities={tools:{}},serverInfo={name:'taki-app-intelligence',version:'2.5.0'};
+  const capabilities={tools:{}},serverInfo={name:'taki-app-intelligence',version:'3.0.0'};
   if(m.method==='server/discover')return result({supportedVersions:['2026-07-28'],capabilities,serverInfo});
   if(m.method==='initialize'){
     const supported=['2026-07-28','2025-11-25','2025-06-18','2025-03-26'];

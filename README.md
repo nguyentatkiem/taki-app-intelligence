@@ -1,6 +1,30 @@
-# TAKI App Intelligence 2.5
+# TAKI App Intelligence 3.0
 
 Ứng dụng tiếng Việt giúp đội sản phẩm chọn ngách từ bảng xếp hạng App Store và Google Play, xem đối thủ, thử chi phí và giao đặc tả cho người lập trình.
+
+## V3.0 · AI App Factory
+
+Mở trang chính hoặc `/#p=factory`. Chọn quốc gia và ngày. Bản cài Mac Apple Silicon chạy với macOS 13.5 trở lên và có sẵn Node.js 24.24.0. Mở ứng dụng để sao chép vào thư mục Applications cá nhân và mở trình duyệt. Dữ liệu riêng của bản Mac nằm trong `~/Library/Application Support/TAKI App Intelligence/3.0/`. Nếu 8787 bận, ứng dụng tự chọn cổng trống. Mở lại ứng dụng để truy cập đúng cổng. Vào Máy Mac và bấm Dừng máy chủ để thoát.
+
+| Đợt | Thao tác | Kết quả |
+|---|---|---|
+| V2.6 | Mở Máy Mac, kiểm tra lịch, quét ngay, sao lưu hoặc xuất và nhập bảng ngày | Tự ghi dữ liệu vào SQLite, kiểm tra tệp và bỏ qua bảng đã có. |
+| V2.7 | Chọn app trong Ước tính, khai báo mốc hoặc nhập báo cáo trong App của tôi | Kịch bản ngày gần nhất, tổng ngày có quan sát và 30 ngày quy đổi, kèm mã bảng và đối chiếu dữ liệu nhà cung cấp nếu có. |
+| V2.8 | Xem App mới & tăng hạng, lọc quốc gia, danh mục, loại bảng | Kiểm tra ngày phát hành, biến động 1 và 7 ngày, nhà phát hành có nhiều sản phẩm cùng bảng, các vấn đề từ nhận xét. |
+| V2.9 | Chọn một ngách, tra GitHub, kiểm tra repo, chọn nền tảng và đặt tên | Lưu ZIP có 16 tệp, gồm phạm vi, thiết kế, SQL, API, bản mẫu, tiêu chí kiểm thử, thư viện và chỉ dẫn cho Codex. |
+| V3.0 | Lập bản tin CEO và xem lại ở Bản tin | Lưu tối đa 10 ý tưởng theo mã nội dung, đề xuất thử nghiệm, nguồn, app tham chiếu và repo. Xuất Markdown theo mức chi phí đang chọn. |
+
+**Lịch localhost.** Khi máy chủ đang chạy, TAKI kiểm tra mỗi phút. Sau 04:30 giờ Việt Nam, lần mở đầu tiên trong ngày bù cho lượt bị lỡ. Trình tự gồm sao lưu, kiểm tra các bảng đến lịch, chiến dịch ASO, đối thủ, studio, phản hồi thương mại tại Việt Nam, bản tin và dự án mobile đầu tiên đủ căn cứ. Bảng đã lưu trong ngày được dùng lại. Nguồn từ chối hoặc giới hạn được ghi trong lịch sử. Lịch kết thúc sau mỗi lượt, có thể chạy lại thủ công. Lượt bị gián đoạn được kiểm tra lại khi mở máy chủ. Đặt `TAKI_DISABLE_TIMER=1` khi chạy máy thử. Tên mẫu, chi phí ngày công mặc định 1.500.000 đồng và kế hoạch thử là giả định có thể điều chỉnh. Báo cáo và bộ ZIP để người dùng xem xét trước khi triển khai dự án.
+
+**Chuyển dữ liệu.** Khi chưa có hồ sơ 3.0, TAKI ưu tiên bản sao SQLite của thư mục 2.5, sau đó 1.9, gồm giao dịch đã ghi trong WAL. Bản sao được nâng lược đồ và bổ sung dữ liệu phát hành theo mã duy nhất. Dùng Xuất bảng và Nhập bảng để đồng bộ một ngày giữa hai bản localhost. Tệp JSON gồm bản gần nhất cho từng kho, quốc gia, loại bảng và danh mục. Chỉ nhập từ máy tin cậy. SHA-256 phát hiện lỗi tệp, nguồn tệp do người dùng xác nhận. Sao lưu đầy đủ gồm lịch sử và dữ liệu riêng. Giữ bảy bản tự động gần nhất cùng các bản thủ công. Muốn khôi phục, dừng máy chủ, chuyển tệp hiện tại cùng các tệp phụ `-wal` và `-shm` nếu có vào một thư mục dự phòng riêng, sao chép bản sao đã chọn thành `taki.sqlite`, mở lại TAKI.
+
+**Ước tính.** Dùng một app độc lập cho mỗi dòng theo thứ tự `mã app,hạng,lượt tải bình quân ngày,doanh thu bình quân ngày`. Mốc phải cùng kho, quốc gia, loại bảng, danh mục, thời kỳ và đơn vị tiền. Bỏ trống chỉ số thiếu. Mỗi tham chiếu được quy đổi theo tỷ số hạng lũy thừa hệ số đã chọn. Khi dùng số liệu của mình, gộp theo trung vị từng app trước khi tính trung vị giữa các app. Dùng cùng nguồn trong 30 ngày tính đến ngày chọn. Tổng ngày quan sát chia số ngày có hạng và nhân 30 cho kịch bản tháng. Khoảng nhỏ nhất đến lớn nhất phản ánh độ phân tán nhóm mẫu. Khoảng tin cậy trung vị theo kiểm định dấu cần ít nhất 6 app độc lập đại diện, với giả định tỷ số hạng phù hợp. Nguồn Apple cung cấp số đơn vị và khoản thu của nhà phát triển. Google Play dùng lượt cài theo người dùng. Các mốc tự nhập và kết quả mô hình phải được kiểm chứng trước khi dùng cho dự báo.
+
+**Phân tích và AI.** Điểm ưu tiên kết hợp 65% điểm ngách, 25% bằng chứng nhu cầu và 10% điểm thương mại. Ngày thiếu bảng cùng nguồn hiển thị dấu gạch ở cột biến động. Mới vào bảng và phát hành trong 30 ngày có bộ lọc riêng. Lượt nhận xét dùng mẫu mới nhất trong 30 ngày của từng app, ngày viết trong 180 ngày và khử trùng theo mã nhận xét. Để dùng AI cục bộ, mở Ollama, vào Máy Mac, tìm mô hình đã tải và chọn một mô hình. Chọn AI tại Bản tin hoặc bật xếp thứ tự trong lịch. Mô hình nhận các chủ đề, điểm và số tổng hợp, chỉ được chọn mã ý tưởng và phép thử có sẵn. Khi thiếu dịch vụ, dùng quy tắc và ghi rõ tình trạng.
+
+**GitHub và Telegram.** Hệ thống có danh mục ngoại tuyến, tra cứu bổ sung qua API GitHub công khai và lưu kết quả 24 giờ. Trạng thái giấy phép là bước lọc theo SPDX. Đối chiếu LICENSE, NOTICE, phụ thuộc, tài sản, model và commit trước khi tái sử dụng. Tệp ZIP chứa liên kết cùng dữ liệu mô tả của thư viện. Tìm repo tự động và gửi Telegram là hai tùy chọn riêng. Trên Mac có thể lưu các khóa `TAKI_TELEGRAM_TOKEN`, `TAKI_TELEGRAM_CHAT_ID` hoặc `OPENAI_API_KEY`, `OPENAI_MODEL` trong tệp JSON cá nhân `integrations.json` cạnh cơ sở dữ liệu và mở lại. Bật gửi bản tin trong Máy Mac sau khi cấu hình. Một bản tin Telegram cho mỗi thị trường và ngày. Nếu mất xác nhận, hệ thống giữ chỗ để tránh gửi trùng.
+
+**Đóng gói từ mã nguồn.** Chạy `npm run build` và `npm test` trước. Dùng Python, Pillow, Go, Inkscape, rcodesign và tệp chính thức `node-v24.24.0-darwin-arm64.tar.gz`. Chuẩn bị SQLite phát hành đã rà soát với các bảng công khai được chọn. Chạy `python3 scripts/mac/package.py --node node-v24.24.0-darwin-arm64.tar.gz --seed starter.sqlite --output TAKI_Mac.zip`. Lệnh đóng gói ký ad hoc và kiểm tra tài nguyên. Bản cài dành cho thử nghiệm nội bộ.
 
 ## Bắt đầu nhanh
 

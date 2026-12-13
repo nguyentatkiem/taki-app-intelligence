@@ -8,7 +8,8 @@ const pages=[
  ['competitive','Quảng cáo & doanh thu','Layers2'],['owned','App của tôi','AppWindow'],
  ['visibility','Hiện diện trên AI','Sparkles'],
  ['healthdata','Độ phủ dữ liệu','Globe2'],['reviewaudit','Duyệt nhận xét','MessagesSquare'],
- ['products','Hồ sơ hai cửa hàng','Layers2'],['experiments','Kết quả thử MVP','Lightbulb']
+ ['products','Hồ sơ hai cửa hàng','Layers2'],['experiments','Kết quả thử MVP','Lightbulb'],
+ ['factory','AI App Factory','Sparkles']
 ];
 const countryNames=Object.fromEntries(Object.entries(regions).map(([id,entry])=>[id,entry[0]])),storeNames={ios:'App Store',android:'Google Play'};
 const $=selector=>document.querySelector(selector);
@@ -30,7 +31,7 @@ const isoDay=()=>new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
 let data,detail={},pending=false,failure='',query='',signal='all',publisher='',selected=[],keyword='',sort='rank',perPage=20,ticket=0,toastTimer,scopeSignature='';
 function params(){
  const p=new URLSearchParams(location.hash.slice(1));
- return {edition:p.get('e')||'',niche:p.get('n')||'',pack:p.get('b')||'',category:Object.hasOwn(categoryMap,p.get('g'))?p.get('g'):'all',collection:Object.hasOwn(collections,p.get('l'))?p.get('l'):'top_free',store:Object.hasOwn(storeNames,p.get('s'))?p.get('s'):'ios',country:Object.hasOwn(countryNames,p.get('c'))?p.get('c'):'VN',day:p.get('d')||'',page:pages.some(x=>x[0]===p.get('p'))?p.get('p'):'overview',app:p.get('a')||''};
+ return {edition:p.get('e')||'',niche:p.get('n')||'',pack:p.get('b')||'',category:Object.hasOwn(categoryMap,p.get('g'))?p.get('g'):'all',collection:Object.hasOwn(collections,p.get('l'))?p.get('l'):'top_free',store:Object.hasOwn(storeNames,p.get('s'))?p.get('s'):'ios',country:Object.hasOwn(countryNames,p.get('c'))?p.get('c'):'VN',day:p.get('d')||'',page:pages.some(x=>x[0]===p.get('p'))?p.get('p'):'factory',app:p.get('a')||''};
 }
 let state=params();
 function navigate(over={},replace=false){
@@ -63,6 +64,7 @@ async function load(){
  detail={};data=null;failure='';render();
  try{
     const extraLoaders={
+      factory:factoryLoad,
       healthdata:()=>call('coverage-health',healthDataParams()),
       reviewaudit:()=>call('review-audit',auditParams()),
       products:()=>productsLoad(), experiments:()=>call('experiments',experimentParams()),
@@ -149,13 +151,13 @@ async function load(){
  if(seq===ticket){detail=nextDetail;render();}
 }
 function toast(text){$('#toast').textContent=text;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),3300);}
-function menus(){return [['Thị trường',0,22,21,20,19,16,18,15,12,1,2],['Theo dõi chuyên sâu',23,24,25,26,27],['Kiểm chứng sản phẩm',28,29,30,31],['Nghiên cứu',17,14,3,4,5,6,7],['Không gian làm việc',13,8,9,10,11]].map(([g,...indices])=>`<div class="navgroup"><small>${g}</small>${indices.map(i=>{const [p,label,ic]=pages[i];return `<button title="${label}" data-act="page" data-arg="${p}" class="nav ${state.page===p?'active':''}">${icon(ic,18)}<span>${label}</span></button>`}).join('')}</div>`).join('')}
+function menus(){return [['Điều hành',32],['Thị trường',0,22,21,20,19,16,18,15,12,1,2],['Theo dõi chuyên sâu',23,24,25,26,27],['Kiểm chứng sản phẩm',28,29,30,31],['Nghiên cứu',17,14,3,4,5,6,7],['Không gian làm việc',13,8,9,10,11]].map(([g,...indices])=>`<div class="navgroup"><small>${g}</small>${indices.map(i=>{const [p,label,ic]=pages[i];return `<button title="${label}" data-act="page" data-arg="${p}" class="nav ${state.page===p?'active':''}">${icon(ic,18)}<span>${label}</span></button>`}).join('')}</div>`).join('')}
 function render(){
  const title=pages.find(p=>p[0]===state.page)[1],chart=data?.chart;
  document.title=title+' · TAKI App Intelligence';
- const extensionHeaders={healthdata:healthDataHeader,reviewaudit:auditHeader,products:productsHeader,experiments:experimentHeader,aso:asoHeader,studio:studioHeader,competitive:competitiveHeader,owned:ownedHeader,visibility:visibilityHeader};
+ const extensionHeaders={factory:factoryHeader,healthdata:healthDataHeader,reviewaudit:auditHeader,products:productsHeader,experiments:experimentHeader,aso:asoHeader,studio:studioHeader,competitive:competitiveHeader,owned:ownedHeader,visibility:visibilityHeader};
  const dates=[['','Bảng gần nhất'],...(data?.dates||[]).map(x=>[x.day,dayText(x.day)])];
- $('#root').innerHTML=`<div id="shade" data-act="menu"></div><aside><div class="brand"><svg viewBox="0 0 40 37"><path fill="#215cf7" d="M1 4h37l-6 9H2Z"/><path fill="#173fca" d="M16 15h13L17 34H5Z"/></svg><div><strong>TAKI</strong><small>App Intelligence</small></div></div><nav>${menus()}</nav></aside>
+ $('#root').innerHTML=`<div id="shade" data-act="menu"></div><aside><div class="brand"><svg viewBox="0 0 40 37"><path fill="#215cf7" d="M1 4h37l-6 9H2Z"/><path fill="#173fca" d="M16 15h13L17 34H5Z"/></svg><div><strong>TAKI</strong><small>App Intelligence · 3.0</small></div></div><nav>${menus()}</nav></aside>
  <div class="work"><header class="liveHeader"><div class="row">${button('Menu','menu','','mobile','Menu')}<b>TAKI <span>App Intelligence</span></b><span class="liveBadge"><i></i>Dữ liệu thực</span></div><div class="row"><a href="/demo" class="sampleLink">Bản mẫu</a>${button('Trợ lý AI','page','assistant','blue aiBtn','Sparkles')}</div></header>
  <main>${Object.hasOwn(extensionHeaders,state.page)?extensionHeaders[state.page]():state.page==="validation"?validationHeader(dates):state.page==="money"?moneyHeader(dates):state.page==="scanner"?scHeader(dates):state.page==="business"?biHeader(dates):state.page==="builder"?builderHeader(dates):state.page==="niches"?nicheHeader(dates):`<div class="liveHead"><div><h1>${title}</h1><span class="statusMsg">${esc(storeNames[state.store]+' · '+countryNames[state.country])} · ${chart?collections[state.collection][0]+' · '+categoryMap[state.category][0]+' · '+dayText(chart.data_day):'Chờ bảng xếp hạng'}</span></div><div class="filters">${select('store','Cửa hàng',Object.entries(storeNames),state.store)}${select('country','Quốc gia',Object.entries(countryNames),state.country)}${select('day','Ngày dữ liệu',dates,state.day)}</div></div>
  ${scopeToolbar(chart)}${chart?.ingestion==='apple_file'?'<div class="note gap">Bảng nhập từ tệp Apple RSS · Nguồn cập nhật '+localized(chart.source_updated)+'</div>':''}`}<div class="livePage" id="view">${failure?`<div role="alert" class="diag">${esc(failure)} ${button('Tải lại','reload','','link')}</div>`:''}${data?content():failure?'':msg('Đang kết nối cơ sở dữ liệu…')}</div><footer><span>TAKI App Intelligence · Giờ Việt Nam</span><a href="/source.zip" download>Tải mã nguồn ZIP</a><span>${chart?esc(chart.source)+(chart.ingestion==='apple_file'?' · Tệp RSS Apple':'')+' · '+localized(chart.observed_at):''}</span></footer></main></div>`;

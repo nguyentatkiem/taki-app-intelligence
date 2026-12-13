@@ -446,3 +446,4 @@ await import('./verify-coverage-health.mjs');
 await import('./verify-products.mjs');
 await import('./verify-review-audit.mjs');
 await import('./verify-experiments.mjs');
+await import("./verify-factory.mjs");
