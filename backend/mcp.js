@@ -11,6 +11,7 @@ const mcpCatalog = [
   {name:'chart_leaders',description:'Top apps and observed rank movement in a stored chart. Returns chart source, date and evidence ID.',inputSchema:mcpSchema({...mcpScopeFields,limit:{type:'integer',minimum:1,maximum:50}},['store','country'])},
   {name:'app_rank_history',description:'Stored chart positions of one app. Null rank means the app was outside that snapshot. Days without observations are omitted.',inputSchema:mcpSchema({...mcpScopeFields,appId:{type:'string'},days:{type:'integer',minimum:1,maximum:90}},['store','country','appId'])},
   {name:'keyword_positions',description:'Read the latest stored organic search sample for an exact keyword, optionally locate an app in the sample.',inputSchema:mcpSchema({store:mcpScopeFields.store,country:mcpScopeFields.country,term:{type:'string',maxLength:120},appId:{type:'string'}},['store','country','term'])},
+  {name:'mvp_results',description:'Compare ranked validation ideas with observed trials, independent completions, actual paying users and decisions.',inputSchema:mcpSchema({country:mcpScopeFields.country,day:mcpScopeFields.day,limit:{type:'integer',minimum:1,maximum:10}},['country'])},
   {name:'idea_evidence',description:'Vietnamese product validation briefs with market scores, sample evidence and limitations for the selected market.',inputSchema:mcpSchema({country:mcpScopeFields.country,day:mcpScopeFields.day,limit:{type:'integer',minimum:1,maximum:5}},['country'])}
 ].map(tool=>({...tool,annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}}));
 
@@ -48,6 +49,7 @@ async function readMcpTool(db,name,args){
     const appId=args.appId?validId(scope.store,args.appId):null,scan=await saveSearch(db,scope,args.term,false);
     return {store:scope.store,country:scope.country,term:args.term,observedAt:scan?.observed_at??null,scanId:scan?.id??null,sampleSize:scan?.rows.length??null,appId,rank:scan&&appId?rankOf(scan.rows,appId):null,rows:(scan?.rows||[]).slice(0,20)};
   }
+  if(name==='mvp_results')return experimentReport(db,scope.country,{...args,limit:args.limit??10});
   const board=await validationBoard(db,scope.country,args.day);
   return {country:scope.country,day:board.day,cards:board.cards.slice(0,args.limit??3).map(card=>({key:card.key,brief:validationBrief(board,card)}))};
 }
@@ -65,7 +67,7 @@ async function mcpRequest(request,env){
   if(m?.jsonrpc!=='2.0'||typeof m.method!=='string'||Object.hasOwn(m,'id')&&!(m.id===null||typeof m.id==='string'||Number.isInteger(m.id)))return error(null,-32600,'Invalid Request');
   if(!Object.hasOwn(m,'id'))return new Response(null,{status:202});
   const result=value=>json({jsonrpc:'2.0',id:m.id,result:value});
-  const capabilities={tools:{}},serverInfo={name:'taki-app-intelligence',version:'2.3.0'};
+  const capabilities={tools:{}},serverInfo={name:'taki-app-intelligence',version:'2.5.0'};
   if(m.method==='server/discover')return result({supportedVersions:['2026-07-28'],capabilities,serverInfo});
   if(m.method==='initialize'){
     const supported=['2026-07-28','2025-11-25','2025-06-18','2025-03-26'];

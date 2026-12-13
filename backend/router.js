@@ -18,7 +18,7 @@ async function api(request,env,path,url){
    try{body=JSON.parse(text)}catch{throw problem(400,'JSON không hợp lệ.');}
    if(!body||typeof body!=='object'||Array.isArray(body))throw problem(400,'Yêu cầu không hợp lệ.');
  }
- const readOnly = new Set(['/market','/evidence','/history','/countries','/plan','/reviews','/keyword','/spread','/search-app','/hunter','/project-specs','/hunter-detail','/niches','/niche-report','/idea-spec','/rival','/rival-plan','/rival-md','/builder','/builder-history','/business','/business-history','/business-report','/scanner','/money','/validation','/validation-brief','/aso-board','/aso-plan','/studio','/studio-plan','/studio-portfolio','/competitive-board','/owned','/visibility','/visibility-plan']);
+ const readOnly = new Set(['/market','/evidence','/history','/countries','/plan','/reviews','/keyword','/spread','/search-app','/hunter','/project-specs','/hunter-detail','/niches','/niche-report','/idea-spec','/rival','/rival-plan','/rival-md','/builder','/builder-history','/business','/business-history','/business-report','/scanner','/money','/validation','/validation-brief','/aso-board','/aso-plan','/studio','/studio-plan','/studio-portfolio','/competitive-board','/owned','/visibility','/visibility-plan','/coverage-health','/review-audit','/products','/product-compare','/experiments','/experiment-report','/experiment-detail']);
  // Same-origin JSON form of read-only requests for clients where URL queries are unavailable.
  let reading=isRead;
  if(path==='/query'&&!isRead){
@@ -30,6 +30,10 @@ async function api(request,env,path,url){
  if(reading&&path==='/owned')return ownedBoard(db,body);
  if(!reading&&path==='/owned-import')return importOwnedReport(db,body);
  const scope=scopeOf(body),{store,country}=scope,day=sourceDate(body.day),key=scopeKey(scope);
+ if(path.startsWith('/coverage-health'))return coverageHealthApi(db,scope,path,body,reading);
+ if(path.startsWith('/review-audit'))return auditApi(db,scope,path,body,reading);
+ if(path==='/products'||path.startsWith('/product-'))return productsApi(db,scope,path,body,reading);
+ if(path.startsWith('/experiment'))return experimentApi(db,scope,day,body,path,reading);
  if(path.startsWith('/aso-'))return asoApi(db,scope,day,body,path,reading);
  if(path==='/studio'||path.startsWith('/studio-'))return studioApi(db,env,scope,path,body,reading);
  if(path==='/visibility'||path.startsWith('/visibility-'))return visibilityApi(db,env,scope,path,body,reading);
@@ -136,7 +140,7 @@ async function api(request,env,path,url){
 const service={
  async fetch(request,env){
   const url=new URL(request.url),path=url.pathname;
-  if(path==='/api/health')return json({service:'TAKI App Intelligence',version:'2.3',storage:!!env.DB});
+  if(path==='/api/health')return json({service:'TAKI App Intelligence',version:'2.5',storage:!!env.DB});
   if(path==='/mcp')return mcpRequest(request,env);
   if(path.startsWith('/api/')){
     try{return json(await api(request,env,path.slice(4),url));}
@@ -182,7 +186,7 @@ const service={
     if(!row)return json({error:'Không tìm thấy bộ đặc tả.'},404);
     return new Response(request.method==='HEAD'?null:createBuildZip(JSON.parse(row.contents).files),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="TAKI_'+row.niche+'_'+row.data_day+'.zip"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
   }
-  if(path==='/source.zip')return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(SOURCE_ZIP),c=>c.charCodeAt(0)),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="TAKI_App_Intelligence_v2.3.zip"','Cache-Control':'no-store'}});
+  if(path==='/source.zip')return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(SOURCE_ZIP),c=>c.charCodeAt(0)),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="TAKI_App_Intelligence_v2.5.zip"','Cache-Control':'no-store'}});
   const asset=Object.hasOwn(assets,path)?assets[path]:null;
   if(!asset)return new Response('Not found',{status:404});
   return new Response(request.method==='HEAD'?null:asset.body,{headers:{'Content-Type':asset.type,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});

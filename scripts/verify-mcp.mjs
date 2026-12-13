@@ -13,12 +13,12 @@ async function rpc(method,params,extra={}){
 assert.deepEqual((await rpc('server/discover')).body.result.supportedVersions,['2026-07-28']);
 assert.equal((await rpc('initialize',{protocolVersion:'2025-06-18'})).body.result.protocolVersion,'2025-06-18');
 const {tools}= (await rpc('tools/list')).body.result;
-assert.equal(tools.length,4);
+assert.equal(tools.length,5);
 assert.ok(tools.every(t=>t.annotations.readOnlyHint&&t.inputSchema.additionalProperties===false));
 const args={store:'ios',country:'VN'};
 for (const [name,values] of [
   ['chart_leaders',args],['app_rank_history',{...args,appId:'1234567'}],
-  ['keyword_positions',{...args,term:'vẽ'}],['idea_evidence',{country:'VN'}]
+  ['keyword_positions',{...args,term:'vẽ'}],['idea_evidence',{country:'VN'}],['mvp_results',{country:'VN'}]
 ]){
   const answer=(await rpc('tools/call',{name,arguments:values})).body;
   assert.equal(answer.result.isError,undefined,JSON.stringify(answer));

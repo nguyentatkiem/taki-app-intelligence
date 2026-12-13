@@ -29,21 +29,11 @@ function validationPublisher(name){
 function validationQuote(a,row,review,key,country){
  const text=scrub(review.text),words=' '+simplify(text)+' ';
  const match=(validationTerms[key]||'').split('|').find(w=>w&&words.includes(' '+simplify(w)+' '))||null;
+ const modelTopic=imageQualityTopic(text)||review.topic||classify(text);
  const url=a.store==='ios'?'https://itunes.apple.com/'+country.toLowerCase()+'/rss/customerreviews/page=1/id='+encodeURIComponent(a.id)+'/sortby=mostrecent/json':
   storePage({store:a.store,country},a.id)+'&showReviewId='+encodeURIComponent(review.id);
  return {ref:a.ref,title:a.title,publisher:a.publisher,reviewId:review.id,scan:row.id,read:row.observed_at,at:new Date(review.at).toISOString(),
-  stars:review.stars,text,topic:review.topic||classify(text),match,url};
-}
-function validationProducts(quotes){
- // Collapse same-name cross-store listings within a publisher when the displayed product prefix agrees.
- // Missing publisher identity can supply a quote but cannot establish independent corroboration.
- const products=new Set();
- for(const q of quotes){
-  const publisher=validationPublisher(q.publisher);
-  const title=simplify(q.title.split(/\s[-–—]\s|[:：]/u)[0]);
-  if(publisher&&title)products.add(publisher+'|'+title);
- }
- return products.size;
+  stars:review.stars,text,storedTopic:review.topic||'',modelTopic,topic:modelTopic,match,url};
 }
 function validationScores(card){
  const signal=card.apps.reduce((best,a)=>Math.min(best,a.best),101);
@@ -52,18 +42,19 @@ function validationScores(card){
  const days=Math.max(...card.apps.map(x=>x.days));
  card.marketParts=[rank,types.size*10,Math.min(20,card.marketPublishers*5),Math.min(20,(days-1)*4)];
  card.marketScore=card.marketParts.reduce((a,b)=>a+b,0);
- const aligned=card.issues.flatMap(i=>i.quotes.filter(q=>q.match));
+ const aligned=card.issues.flatMap(i=>i.quotes.filter(q=>q.aligned));
  card.aligned=aligned.length;
+ card.auditMetrics=auditMeasures(card.issues.flatMap(i=>i.quotes));
  card.publishers=new Set(aligned.map(q=>validationPublisher(q.publisher)).filter(Boolean)).size;
- const repetition=Math.max(0,...card.issues.filter(i=>i.label!=='Chưa rõ').map(i=>new Set(i.quotes.filter(q=>q.match).map(q=>validationPublisher(q.publisher)).filter(Boolean)).size));
+ const repetition=Math.max(0,...card.issues.filter(i=>i.label!=='Chưa rõ').map(i=>new Set(i.quotes.filter(q=>q.aligned).map(q=>validationPublisher(q.publisher)).filter(Boolean)).size));
  card.evidenceParts=[Math.min(40,aligned.length*8),Math.min(30,Math.max(0,card.publishers-1)*15),Math.min(20,Math.max(0,repetition-1)*10),aligned.length&&card.sample>=20?10:0];
  card.evidenceScore=card.evidenceParts.reduce((a,b)=>a+b,0);
  const issue=card.issues.find(i=>i.aligned)||card.issues[0];
  card.gaps=[];
- if(!aligned.length)card.gaps.push('Chưa có phản ánh điểm thấp nhắc đến tác vụ của MVP.');
+ if(!aligned.length)card.gaps.push('Chưa có phản ánh điểm thấp được xác định liên quan đến tác vụ của MVP.');
  if(card.publishers<2)card.gaps.push('Chưa thấy phản ánh liên quan ở hai nhà phát hành phân biệt.');
  if(card.sampled<card.apps.length)card.gaps.push((card.apps.length-card.sampled)+' hồ sơ chưa có lượt lấy mẫu trong 30 ngày.');
- card.gaps.push('Chưa đo mức sẵn sàng trả tiền của khách TAKI.');
+ if(!card.experimentResults?.sample)card.gaps.push('Chưa đo mức sẵn sàng trả tiền của khách TAKI.');
  card.action=aligned.length?'Đưa một bản mẫu của tác vụ cho 5 người thuộc nhóm “'+card.audience+'”; ghi số người tự hoàn thành và ai đồng ý thử trả phí.':
   'Phỏng vấn 5 người thuộc nhóm “'+card.audience+'”. Yêu cầu họ kể lần gần nhất gặp vấn đề, cách đang xử lý và chi phí thực tế.';
  card.question=issue?'Đọc trích dẫn nhóm “'+issue.label+'” trước khi chọn người phỏng vấn.':'Lấy thêm nhận xét của hai sản phẩm tham chiếu.';
@@ -100,7 +91,7 @@ async function validationInputs(db,country,day,refs){
 async function validationBoard(db,country,day){
  const b=await moneyBoard(db,country,day),date=b.day;
  const apps=b.records.filter(a=>a.key),refs=apps.map(a=>a.ref);
- const {scans,snapshots,attempts}=await validationInputs(db,country,date,refs);
+ const [{scans,snapshots,attempts},decisions,trials,identities]=await Promise.all([validationInputs(db,country,date,refs),auditIndex(db,country,refs),experimentCardResults(db,country,date),productIdentityMap(db,refs)]);
  const scanMap=new Map(scans.map(s=>[valRef(s),s])),prices=new Map(),attemptMap=new Map();
  for(const p of snapshots){const k=valRef(p);if(!prices.has(k))prices.set(k,[]);prices.get(k).push(p);}
  for(const p of attempts){const k=valRef(p)+'|'+p.kind;if(!attemptMap.has(k))attemptMap.set(k,p);}
@@ -120,7 +111,7 @@ async function validationBoard(db,country,day){
     seen.add(r.id);const stamp=Date.parse(r.at);
     if(!Number.isFinite(stamp)||stamp<Date.parse(from)||stamp>=Date.parse(until)){g.excluded++;continue;}
     g.sample++;item.sample++;if(r.stars>2)continue;g.low++;
-    const q=validationQuote(a,scan,r,a.key,country),label=q.topic;
+    const q=auditApply(validationQuote(a,scan,r,a.key,country),a.key,decisions),label=q.topic;
     if(!g.topics.has(label))g.topics.set(label,[]);g.topics.get(label).push(q);
    }
   }
@@ -137,9 +128,12 @@ async function validationBoard(db,country,day){
  }
  for(const g of groups.values()){
   g.marketPublishers=new Set(g.apps.map(a=>validationPublisher(a.publisher)).filter(Boolean)).size;
-  g.issues=[...g.topics].map(([label,quotes])=>({label,quotes,count:quotes.length,apps:new Set(quotes.map(q=>q.ref)).size,products:validationProducts(quotes),
-   publishers:new Set(quotes.map(q=>validationPublisher(q.publisher)).filter(Boolean)).size,aligned:quotes.filter(q=>q.match).length}))
+  g.issues=[...g.topics].map(([label,quotes])=>({label,quotes,count:quotes.length,apps:new Set(quotes.map(q=>q.ref)).size,productCoverage:productGroupSummary(quotes.map(q=>q.ref),identities),
+   publishers:new Set(quotes.map(q=>validationPublisher(q.publisher)).filter(Boolean)).size,aligned:quotes.filter(q=>q.aligned).length}))
    .sort((a,b)=>b.aligned-a.aligned||b.publishers-a.publishers||b.count-a.count||a.label.localeCompare(b.label));
+  for(const issue of g.issues)issue.products=issue.productCoverage.groups;
+  g.productCoverage=productGroupSummary(g.apps.map(a=>a.ref),identities);
+  g.experimentResults=trials.get(g.key)||null;
   delete g.topics;validationScores(g);
  }
  const cards=[...groups.values()].sort((x,y)=>y.evidenceScore-x.evidenceScore||y.marketScore-x.marketScore||x.key.localeCompare(y.key));
@@ -171,4 +165,10 @@ async function validationBoard(db,country,day){
  const counts={ideas:cards.length,apps:apps.length,samples:cards.reduce((s,c)=>s+c.sample,0),low:cards.reduce((s,c)=>s+c.low,0),profiles:prices.size,
   changes:cards.flatMap(c=>c.apps).filter(a=>a.trend.changes.some(x=>x.kind==='changed')).length,comparable:[...prices.values()].filter(x=>x.length>1).length};
  return {version:'2.2',country,day:date,dates:b.dates,counts,cards,picks:picks.map(({apps,issues,...rest})=>rest),queue,batch:batch.slice(0,12)};
+}
+
+function validationTrialText(c){
+ const r=c.experimentResults;
+ if(!r?.tested)return '';
+ return 'Đã ghi kết quả '+r.tested+' phép thử, tổng '+r.sample+' lượt tham gia, '+r.completed+' lượt tự hoàn thành và '+r.paid+' lượt thực trả tiền. Một người có thể tham gia nhiều phép thử.';
 }

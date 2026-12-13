@@ -30,15 +30,18 @@ async function validationRefresh(db,scope,day,body){
 function validationBrief(board,c){
  const stats='Thị trường '+board.country+' · ngày '+board.day+' · tín hiệu thị trường '+c.marketScore+'/100 · bằng chứng cho ý tưởng '+c.evidenceScore+'/100.';
  const lines=['# '+bmd(c.name),'',stats,'',c.audience+'. '+c.promise,'',
- '## Nhu cầu và bằng chứng','',c.sample+' nhận xét có ngày hợp lệ, gồm '+c.low+' nhận xét 1–2 sao. '+c.aligned+' phản ánh có cụm từ của MVP, từ '+c.publishers+' tên nhà phát hành phân biệt.',''];
+ '## Nhu cầu và bằng chứng','',c.sample+' nhận xét có ngày hợp lệ, gồm '+c.low+' nhận xét 1–2 sao. '+c.aligned+' phản ánh liên quan đến tác vụ theo gợi ý hoặc kết quả duyệt, từ '+c.publishers+' tên nhà phát hành phân biệt.',''];
+ lines.push('Đội R&D đã duyệt '+c.auditMetrics.reviewed+'/'+c.low+' phản ánh điểm thấp và xác nhận '+c.auditMetrics.confirmed+' phản ánh liên quan.','');
  for(const i of c.issues.slice(0,3)){
-  const q=i.quotes.find(q=>q.match)||i.quotes[0];
+  const q=i.quotes.find(q=>q.aligned)||i.quotes[0];
   lines.push('- '+bmd(i.label)+' · '+i.count+' nhận xét / '+i.apps+' mã app / '+i.publishers+' nhà phát hành.',
    '  > '+bmd(q.text.slice(0,240)),'  '+bmd(q.title)+' · '+q.stars+' sao · '+bmd(q.at)+' · mã '+bmd(q.reviewId)+' · '+q.url);
+  if(q.audit)lines.push('  Duyệt '+bmd(q.audit.at.slice(0,10))+' · '+(q.audit.relevant?'liên quan':'không liên quan')+' · '+bmd(q.audit.reason));
  }
  lines.push('','## Đối thủ và mốc giá','');
  for(const a of c.apps.slice(0,3))lines.push('- '+bmd(a.title)+' · '+a.store+' · '+a.collection+' / '+a.category+' #'+a.best+' · '+(bmd(a.trend.current?.price)||'Chưa rõ giá')+' · '+(a.trend.current?.day||'Chưa có ngày quan sát')+' · '+a.url);
+ if(validationTrialText(c))lines.push('','## Kết quả thử MVP','',validationTrialText(c));
  lines.push('','## Phần còn thiếu','',...c.gaps.map(g=>'- '+g),'','## Phép thử tuần này','',c.action,c.price,'',
- 'Từ khớp và chủ đề do hệ thống gợi ý. Kiểm tra ngữ cảnh câu gốc trước khi kết luận.');
+ 'Các mẫu chưa duyệt dùng chủ đề và từ khớp do hệ thống gợi ý. Mẫu đã duyệt dùng quyết định mới nhất cho đúng nội dung và ý tưởng.');
  return lines.join('\n');
 }

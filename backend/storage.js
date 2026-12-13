@@ -81,7 +81,7 @@ async function saveSearch(db,scope,term,job){
   const query='SELECT * FROM keyword_scans WHERE store=? AND country=? AND term_key=? ORDER BY observed_at DESC LIMIT 1';
   let record=await sql(db,query,scope.store,scope.country,key).first();
   if(job && (!record||Date.now()-Date.parse(record.observed_at)>12*3600e3)){
-    const result=await fetchKeyword(scope,key);
+    const result=await asoGuardSource(db,scope,observedDay(now()),'scan',key,()=>fetchKeyword(scope,key));
     const id=crypto.randomUUID();
     await sql(db,'INSERT INTO keyword_scans VALUES(?,?,?,?,?,?,?)',id,scope.store,scope.country,term.trim(),key,now(),JSON.stringify(result)).run();
     record=await sql(db,query,scope.store,scope.country,key).first();

@@ -60,7 +60,7 @@ async function asoPlan(db,day,campaignId=null){
    seenScans.add(key);jobs.push({kind:'explore',store:c.store,country,term,campaignId:c.id});
   }
  }
- return {day,jobs};
+ return {day,jobs,sourceLimits:await asoLimitStates(db)};
 }
 async function asoCollect(db,scope,day,body,kind){
  if(day!==observedDay(now()))throw problem(409,'Đã đổi ngày quét.');
@@ -74,16 +74,22 @@ async function asoCollect(db,scope,day,body,kind){
   const member=await sql(db,'SELECT 1 AS ok FROM aso_campaigns c WHERE active=1 AND store=? AND EXISTS(SELECT 1 FROM json_each(c.markets) WHERE value=?) AND '+clause+' LIMIT 1',scope.store,scope.country,value,...(scan?[]:[value])).first();
   if(!member)throw problem(409,'Mục này chưa nằm trong lịch theo dõi đang bật.');
  }
- if(!scan)return captureListing(db,scope,{appId:value},day,true);
+ if(!scan){
+  const cached=await sql(db,'SELECT id,origin FROM rival_snapshots WHERE store=? AND country=? AND app_id=? AND data_day=? ORDER BY observed_at DESC,id DESC LIMIT 1',scope.store,scope.country,value,day).first();
+  if(cached)return {...cached,cached:true,appId:value,day};
+  return asoGuardSource(db,scope,day,kind,value,()=>captureListing(db,scope,{appId:value},day,true));
+ }
  const range=[scope.store,scope.country,value,localMidnight(day),localMidnight(shiftDay(day,1))];
  const query='SELECT id,observed_at FROM keyword_scans WHERE store=? AND country=? AND term_key=? AND observed_at>=? AND observed_at<? ORDER BY observed_at DESC,id LIMIT 1';
  const prior=await sql(db,query,...range).first();
  if(prior)return {id:prior.id,day,cached:true};
+ return asoGuardSource(db,scope,day,kind,value,async()=>{
  const rows=await fetchKeyword(scope,value),at=now();
  if(day!==observedDay(at))throw problem(409,'Đã đổi ngày trong lúc lấy nguồn.');
  const id=await hash(JSON.stringify(['aso-scan',scope.store,scope.country,day,value]));
  await sql(db,'INSERT OR IGNORE INTO keyword_scans(id,store,country,term,term_key,observed_at,result_json) VALUES(?,?,?,?,?,?,?)',id,scope.store,scope.country,value,value,at,JSON.stringify(rows)).run();
  return {id,day,depth:rows.length};
+ });
 }
 const asoRank = (entry,id) => entry?.ranks?.[id]??null;
 function asoObservation(row,ids){
@@ -174,7 +180,7 @@ async function asoBoard(db,day,b){
     SELECT r.app_id AS id,json_extract(r.profile,'$.title') AS title,r.observed_at AS at FROM rival_snapshots r WHERE r.store=? AND r.country=? AND r.observed_at<? AND r.app_id IN (SELECT value FROM json_each(?))
     UNION ALL SELECT e.app_id,e.title,t.observed_at FROM trending_chart_entries e JOIN trending_charts t ON t.id=e.chart_id WHERE t.store=? AND t.country=? AND t.observed_at<? AND e.app_id IN (SELECT value FROM json_each(?))
    ), ranked AS (SELECT *,row_number() OVER(PARTITION BY id ORDER BY at DESC,title) AS pos FROM candidates)
-   SELECT id,title FROM ranked WHERE pos=1`,c.store,country,stop,JSON.stringify(c.peers),c.store,country,stop,JSON.stringify(c.peers))
+   SELECT id,title FROM ranked WHERE pos=1`,c.store,country,stop,JSON.stringify(ids),c.store,country,stop,JSON.stringify(ids))
  ]);
  const points=historyRows.map(row=>asoObservation(row,ids)),history=points.filter(p=>p.day>=since);
  const timeline=rivalTimeline(listingRows.map(r=>({...r,profile:JSON.parse(r.profile)})));
@@ -190,14 +196,14 @@ async function asoBoard(db,day,b){
  for(const row of discoveryRows){
   const rows=JSON.parse(row.result_json);
   const scored=asoKeywordScores(rows,row.term_key,c.appId,c.peers);
-  for(const r of rows)if(c.peers.includes(r.id)&&!titleMap.has(r.id))titleMap.set(r.id,r.name);
+  for(const r of rows)if(ids.includes(r.id)&&!titleMap.has(r.id))titleMap.set(r.id,r.name);
   if(scored.peerRanks.length)candidates.push({...scored,term:row.term_key,day:row.d,depth:rows.length,id:row.id,tracked:c.terms.includes(row.term_key)});
  }
  candidates.sort((a,b)=>Number(b.gap)-Number(a.gap)||b.priority-a.priority||a.term.localeCompare(b.term));
  const alerts=[];
  for(let i=1;i<history.length;i++)for(const peer of asoOvertakes(history[i-1],history[i],c.appId,c.peers))alerts.push({day:history[i].day,before:history[i-1].day,peer});
- return {campaigns,selected:c.id,country,term,period,day,since,matrix,history,events,alerts,candidates:candidates.slice(0,40),
-  researched:discoveryRows.length,seeds:asoSeeds([...titleMap].map(([id,title])=>({id,title})),new Set([...discoveryRows.map(v=>v.term_key),...c.terms]))};
+ return {campaigns,selected:c.id,sourcePacing:await asoSourceStatus(db,c,country,day),appTitles:Object.fromEntries(titleMap),country,term,period,day,since,matrix,history,events,alerts,candidates:candidates.slice(0,40),
+  researched:discoveryRows.length,seeds:asoSeeds([...titleMap].filter(([id])=>c.peers.includes(id)).map(([id,title])=>({id,title})),new Set([...discoveryRows.map(v=>v.term_key),...c.terms]))};
 }
 async function asoApi(db,scope,day,b,path,reading){
  const current=observedDay(now()),date=day||current;

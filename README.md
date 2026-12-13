@@ -1,4 +1,4 @@
-# TAKI App Intelligence 2.3
+# TAKI App Intelligence 2.5
 
 Ứng dụng tiếng Việt giúp đội sản phẩm chọn ngách từ bảng xếp hạng App Store và Google Play, xem đối thủ, thử chi phí và giao đặc tả cho người lập trình.
 
@@ -13,6 +13,23 @@ npm start
 ```
 
 Mở [ứng dụng cục bộ](http://127.0.0.1:8787/). Dữ liệu thật trên trang riêng tư không đi cùng repo. Dùng **Lấy bảng**, hoặc dùng `npm run collect` để lấy dữ liệu từ mạng. Có thể xem [giao diện mẫu](http://127.0.0.1:8787/demo) khi ngoại tuyến. Dữ liệu mẫu không dùng để kết luận về thị trường hiện tại.
+
+## Kiểm chứng sản phẩm · V2.4 và V2.5
+
+| Màn hình | Cách sử dụng |
+| --- | --- |
+| Độ phủ dữ liệu · `/#p=healthdata` | Chọn kho, quốc gia và loại bảng. Xem số ngày thực có nguồn trong 7, 30 hoặc 90 ngày, rồi mở từng ngày để đối chiếu mã bảng và nguồn. Mục tiêu thử nghiệm của bảng quét hằng ngày ở Việt Nam là 28/30 ngày. Những ngày trước khi có nhật ký lịch được ghi riêng. |
+| Duyệt nhận xét · `/#p=reviewaudit` | Từ một phiếu ý tưởng, mở hàng chờ review 1–2 sao. Đọc câu gốc, sửa chủ đề, đánh dấu mức liên quan với tác vụ, nhập người duyệt và lý do. Xem lịch sử từng lần sửa cùng tỷ lệ đồng thuận về chủ đề và mức liên quan trên các mẫu đã duyệt. Kết luận được đưa vào phiếu, bản in và câu trả lời Agent. |
+| Hồ sơ hai cửa hàng · `/#p=products` | Xem các cặp app có cùng tên trong hai bảng, đối chiếu trang cửa hàng, xác nhận cặp và ghi căn cứ. Mở cùng một hồ sơ để so ngày quan sát, hạng, giá và bằng chứng review giữa hai kho hay giữa hai thị trường. Mã chưa ghép vẫn hiện riêng và cặp đã ghép có thể gỡ. |
+| Kết quả thử MVP · `/#p=experiments` | Mở thử nghiệm từ phiếu có ngày và thị trường. Bắt đầu thử sẽ lưu lại nội dung và điểm của toàn bộ bộ phiếu ngày đó. Khi kết thúc, nhập số tham gia, số tự hoàn thành, số thực trả tiền, bằng chứng và quyết định tiếp tục, chỉnh sửa hoặc dừng. Tổng lượt qua các phép thử có thể có cùng một người tham gia nhiều lần. |
+
+Trình thu `scripts/daily.py` ghi các phạm vi đến hạn, kiểm tra ngày nguồn, xử lý những lượt có thể thu lại và báo các phạm vi còn thiếu. Đọc báo cáo thử nghiệm bằng công cụ MCP `mvp_results`, ví dụ “Trong 10 ý tưởng có điểm cao nhất ở Việt Nam, ý tưởng nào ghi nhận người đã trả tiền?”. Các số chưa đo để trống đến khi có kết quả thực.
+
+### Nhóm theo dõi TAKI AI Photo Studio
+
+Trên màn hình **Chiến dịch từ khóa**, chọn **TAKI AI Photo Studio · đối chiếu với Remini** và thị trường Việt Nam hoặc Hoa Kỳ. Remini là app tham chiếu. Ba đối thủ cùng kho là Pixelup, PicWish và EnhanceFox. Bộ 20 cụm gồm 10 tiếng Việt, 10 tiếng Anh, dùng chung ở hai thị trường. Mỗi ngày đủ dữ liệu có 40 mẫu từ khóa và 8 hồ sơ từ App Store. Mỗi chế độ xem có thể thiếu quan sát khi nguồn giới hạn lượt gọi.
+
+Để tạo nhóm trên bản triển khai riêng và đọc lại biên nhận của lượt quét, dùng `python3 scripts/photo_campaign.py https://YOUR-PRIVATE-SITE --receipt /tmp/photo-campaign.json`. Cung cấp quyền dịch vụ khi được hỏi. Chạy lại dùng nhóm hiện có và các mẫu đã lưu trong ngày.
 
 ## Theo dõi chuyên sâu · V2.3
 
@@ -225,3 +242,5 @@ Worker JavaScript và Cloudflare D1 vận hành trên Site riêng tư. Quyền t
 | Giao diện TAKI | Giữ bộ CSS, font và icon đã duyệt. Frontend dữ liệu thực gọi API máy chủ. |
 
 Bản sao các tệp tham chiếu và giấy phép MIT nằm ở `upstream/`. Font Inter và biểu tượng Lucide dùng theo giấy phép tại `src/Inter.txt` và `src/Lucide.txt`.
+
+Lịch ASO dùng chung thời gian chờ theo cửa hàng. Nếu nguồn trả HTTP 429, các công việc còn lại được giữ để chạy lại sau thời điểm cho phép. Chạy `scripts/photo_campaign.py URL --status` để đọc số mẫu theo thị trường.

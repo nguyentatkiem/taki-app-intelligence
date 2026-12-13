@@ -15,7 +15,14 @@ const topicModel=Object.entries(topicTraining).map(([topic,examples])=>{
   return {topic,counts,total};
 });
 const vocabulary=new Set(topicModel.flatMap(m=>[...m.counts.keys()]));
+function imageQualityTopic(value){
+  const text=String(value??'').normalize('NFC').toLocaleLowerCase('vi');
+  if(/đăng nhập|mật khẩu|xác thực|login|password/u.test(text))return null;
+  return /(?:ảnh|hình|photo|image)/u.test(text)&&/(?:nhòe|nhoè|vỡ nét|vỡ hạt|mờ (?:tịt|quá|hẳn)|(?:ảnh|hình) (?:bị )?mờ|blurry|pixelated)/u.test(text)?'Chất lượng hình ảnh':null;
+}
 function classify(value){
+  const imageQuality=imageQualityTopic(value);
+  if(imageQuality)return imageQuality;
   const words=tokenise(value).filter(w=>vocabulary.has(w));
   if(!words.length)return 'Chưa rõ';
   const ordered=topicModel.map(m=>({topic:m.topic,score:words.reduce((sum,w)=>sum+Math.log(((m.counts.get(w)||0)+1)/(m.total+vocabulary.size)),0)})).sort((a,b)=>b.score-a.score);

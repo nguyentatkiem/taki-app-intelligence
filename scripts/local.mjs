@@ -76,7 +76,10 @@ export function openDatabase(file) {
   const addedMigrations = [
     ['0010_aso','aso_campaigns'], ['0011_studio','studio_follows'],
     ['0012_market_evidence','market_assets'], ['0013_owned','owned_report_partitions'],
-    ['0014_visibility','visibility_monitors']
+    ['0014_visibility','visibility_monitors'], ['0015_coverage_health','coverage_plan_days'],
+    ['0016_review_audit','review_audit_decisions'], ['0017_products','product_links'],
+    ['0018_experiments','mvp_experiments'],
+    ['0019_aso_pacing','aso_source_limits']
   ];
   for (const [migration, table] of addedMigrations) {
     if(sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table))continue;

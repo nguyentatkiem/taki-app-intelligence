@@ -84,10 +84,12 @@ def run(origin, access):
     def refresh_one(row):
         scope = {field:row[field] for field in ('store','country','collection','category')}
         try:
-            if 'HTTP 403' not in row.get('message',''):
-                retried=collect([scope])[0]
-                if retried.get('ok') or row['store']!='ios':
-                    return retried
+            denied = ('HTTP 401', 'HTTP 403', 'HTTP 429')
+            if any(code in row.get('message','') for code in denied):
+                return row
+            retried = collect([scope])[0]
+            if retried.get('ok') or row['store'] != 'ios' or any(code in retried.get('message','') for code in denied):
+                return retried
             if row['store']=='ios':
                 query=post('query',dict(resource='market',**scope))
                 url=query['feedUrl']
@@ -97,11 +99,10 @@ def run(origin, access):
                 rss=request_json(url)
                 saved=post('import-feed',dict(feed=rss['feed'],**scope))
                 return {**scope,**saved,'ok':saved.get('matched',False)}
-            return collect([scope])[0]
         except (OSError,ValueError,KeyError) as problem:
             return {**scope,'ok':False,'message':type(problem).__name__}
 
-    plan=post('query', {'resource':'plan'})
+    plan=post('coverage-health-record', {})
     todo=plan['items']
     groups=[todo[i:i+4] for i in range(0,len(todo),4)]
     results=[]
@@ -115,6 +116,22 @@ def run(origin, access):
         if r.get('day')!=plan['day'] or ('readback' in r and r['readback']!=r['id']):
             r['ok']=False
             r.setdefault('message','Check date or stored revision')
+    from coverage_health_daily import recover_missing_charts
+    try:
+        recovery = recover_missing_charts(post, plan['day'])
+        keys = ('store','country','collection','category')
+        outcomes = {tuple(r[k] for k in keys):r for r in results}
+        for attempt in recovery['attempted']:
+            row = outcomes.get(tuple(attempt[k] for k in keys))
+            if row is None or row.get('ok') or attempt['status'] != 'observed':
+                continue
+            verified = post('query', dict(resource='market',day=plan['day'],
+                            **{k:row[k] for k in keys}))
+            if verified['chart'] and verified['chart']['id'] == attempt['id']:
+                row.update(ok=True, id=attempt['id'], day=plan['day'], count=len(verified['rows']), readback=attempt['id'])
+                row.pop('message',None)
+    except (OSError,ValueError,KeyError,TypeError) as exc:
+        recovery = {'error':type(exc).__name__}
     digests=[]
     for row in results:
         if not row.get('ok') or (row['country'],row['category'],row['collection']) != ('VN','all','top_free'):
@@ -197,6 +214,7 @@ def run(origin, access):
         reports = run_configured(origin, access)
         return {'reports': reports, 'errors': [r for r in reports if r.get('status') == 'error']}
     upgrades = {
+        'coverage': recovery,
         'aso': check_upgrade(lambda: refresh_aso(post, plan['day'])),
         'studios': check_upgrade(lambda: refresh_studios(post)),
         'visibility': check_upgrade(lambda: refresh_visibility(post, plan['day'])),

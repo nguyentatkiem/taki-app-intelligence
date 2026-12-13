@@ -34,7 +34,7 @@ async function price(id,d,hr,price,ads){
 await price('p1',ago,'02','20 VND',null);await price('p2',day,'01','19 VND',null);await price('p3',day,'02','21 VND','Có quảng cáo');
 const b=await board(),c=b.cards.find(c=>c.key==='cards');
 assert.equal(b.counts.ideas,3);assert.equal(c.sample,5);assert.equal(c.low,4);assert.equal(c.aligned,3);assert.equal(c.publishers,2);assert.equal(c.excluded,2);
-assert.equal(c.issues[0].products,2);assert.equal(c.issues[0].apps,3);assert.equal(c.evidenceScore,49);
+assert.equal(c.issues[0].products,3);assert.equal(c.issues[0].productCoverage.unmatched,3);assert.equal(c.issues[0].apps,3);assert.equal(c.evidenceScore,49);
 assert.equal(b.picks[0].key,'cards');assert.equal(new Set(b.batch.map(x=>x.ref+'|'+x.kind)).size,b.batch.length);
 assert.deepEqual(new Set(b.batch.filter(x=>x.kind==='profile').slice(0,2).map(x=>x.store)),new Set(['ios','android']));
 const app=c.apps.find(a=>a.id==='11111111');assert.equal(app.scan,'new');assert.equal(app.trend.current.id,'p3');assert.equal(app.trend.prior.id,'p1');

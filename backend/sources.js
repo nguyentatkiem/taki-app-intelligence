@@ -24,7 +24,12 @@ async function fetchSource(url, options={}) {
   let response;
   try { response=await fetch(url,{...options,signal:AbortSignal.timeout(26000)}); }
   catch {throw problem(502,'Không kết nối được nguồn trong thời gian chờ.');}
-  if (!response.ok) throw problem(502,'Nguồn trả về HTTP '+response.status+'.');
+  if (!response.ok) {
+    const error=problem(502,'Nguồn trả về HTTP '+response.status+'.');
+    error.sourceStatus=response.status;
+    error.sourceRetryAfter=response.headers.get('Retry-After');
+    throw error;
+  }
   const body=await response.text();
   if(body.length>8e6) throw problem(502,'Phản hồi nguồn vượt giới hạn.');
   return body;

@@ -114,12 +114,13 @@ async function loadPublicListing(scope,id){
   const html=await fetchSource(url);
   return sanitizeListing(scope.store==='ios'?parseAppleListing(html,scope,id):parsePlayListing(html,scope,id),scope,id);
  }catch(e){
+  if(e.sourceStatus===429)throw e;
   if(scope.store==='ios'){
    try{
     const query=new URLSearchParams({id,country:scope.country.toLowerCase()});
     const obj=JSON.parse(await fetchSource('https://itunes.apple.com/lookup?'+query));
     return sanitizeListing(parseAppleLookup(obj,scope,id),scope,id);
-   }catch{}
+   }catch(lookupError){if(lookupError.sourceStatus===429)throw lookupError;}
   }
   throw e.status?e:problem(502,'Cấu trúc hồ sơ cửa hàng đã thay đổi hoặc tạm thời không đọc được.');
  }

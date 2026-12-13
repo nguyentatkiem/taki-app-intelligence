@@ -2,7 +2,7 @@ let val={};
 const vaBtn=(label,act,arg='',cls='',glyph='')=>button(label,'va-'+act,arg,cls,glyph);
 const vaStoreLink=(url,label)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
 function validationHeader(dates){
- return `<div class="liveHead"><div><h1>Kiểm chứng nhu cầu</h1><span class="statusMsg">TAKI App Intelligence · V2.2${detail.validation?' · '+dayText(detail.validation.day):''}</span></div>
+ return `<div class="liveHead"><div><h1>Kiểm chứng nhu cầu</h1><span class="statusMsg">TAKI App Intelligence${detail.validation?' · '+dayText(detail.validation.day):''}</span></div>
  <div class="filters">${select('country','Quốc gia kiểm chứng',Object.entries(countryNames),state.country)}${select('day','Ngày bằng chứng',dates,state.day)}</div></div>`;
 }
 function validationView(){
@@ -19,21 +19,21 @@ function validationView(){
 const valPrint=(b,key,label)=>vaStoreLink('/validation/'+b.country+'/'+b.day+'/'+key+'.html',label);
 function valWeek(b){
  return panel('Ưu tiên kiểm chứng trong tuần',`<p>Đến ngày ${dayText(b.day)} · ${esc(countryNames[b.country])}. Ưu tiên bằng chứng cho tác vụ TAKI, sau đó mới xét sức mạnh thị trường.</p>`+
-  b.picks.map((c,i)=>`<article class="mrPick"><small>Thử nghiệm ${i+1} · ${esc(c.label)}</small><h3>${esc(c.name)}</h3><p>${esc(c.promise)}</p><p><b>Thị trường ${c.marketScore}/100</b> · <b>Bằng chứng cho MVP ${c.evidenceScore}/100</b></p><p>${c.aligned} phản ánh nhắc tác vụ trong ${c.sample} nhận xét. ${esc(c.action)}</p>${vaBtn('Xem phiếu '+c.name,'open',c.key,'soft')}</article>`).join(''),valPrint(b,'week','Mở bản in 3 phiếu'));
+  b.picks.map((c,i)=>`<article class="mrPick"><small>Thử nghiệm ${i+1} · ${esc(c.label)}</small><h3>${esc(c.name)}</h3><p>${esc(c.promise)}</p><p><b>Thị trường ${c.marketScore}/100</b> · <b>Bằng chứng cho MVP ${c.evidenceScore}/100</b></p><p>${c.aligned} phản ánh liên quan đến tác vụ trong ${c.sample} nhận xét. ${esc(c.action)}</p>${vaBtn('Xem phiếu '+c.name,'open',c.key,'soft')}</article>`).join(''),valPrint(b,'week','Mở bản in 3 phiếu'));
 }
 function valCard(c,b){
  const examples=c.issues.map(i=>{
-  const samples=i.quotes.slice().sort((a,b)=>Number(!!b.match)-Number(!!a.match)||String(b.at).localeCompare(String(a.at)));
-  return `<details><summary>${esc(i.label)} · ${i.count} phản ánh · ${i.apps} mã app · ${i.products} sản phẩm nhận diện · ${i.publishers} nhà phát hành</summary>
-  ${samples.map(q=>`<blockquote><p>${esc(q.text)}</p><small>${esc(q.title)} · ${q.stars} sao · ${dayText(q.at.slice(0,10))}${q.match?' · Khớp “'+esc(q.match)+'”':''} · ${vaStoreLink(q.url,'Nguồn cửa hàng')} · mã ${esc(q.reviewId)}</small></blockquote>`).join('')}</details>`;
+  const samples=i.quotes.slice().sort((a,b)=>Number(b.aligned)-Number(a.aligned)||String(b.at).localeCompare(String(a.at)));
+  return `<details><summary>${esc(i.label)} · ${i.count} phản ánh · ${i.apps} mã app · ${i.products} nhóm sản phẩm (${i.productCoverage.unmatched} mã chưa ghép) · ${i.publishers} nhà phát hành</summary>
+  ${samples.map(q=>`<blockquote><p>${esc(q.text)}</p><small>${esc(q.title)} · ${q.stars} sao · ${dayText(q.at.slice(0,10))}${q.match?' · Máy khớp “'+esc(q.match)+'”':''}${q.audit?' · R&D duyệt '+dayText(q.audit.at.slice(0,10))+' · '+(q.audit.relevant?'liên quan':'không liên quan')+' · '+esc(q.audit.reason):''} · ${vaStoreLink(q.url,'Nguồn cửa hàng')} · mã ${esc(q.reviewId)}</small></blockquote>`).join('')}</details>`;
  }).join('');
  return panel(c.name,`<p>${esc(c.audience)} · ${esc(c.promise)}</p>
- <div class="scFacts"><div><small>Thị trường</small><b>${c.marketScore}/100</b></div><div><small>Bằng chứng cho MVP</small><b>${c.evidenceScore}/100</b></div><div><small>Nhận xét nhắc tác vụ</small><b>${c.aligned}</b></div></div>
- <h3>Vấn đề người dùng gặp</h3><p>${c.sampled}/${c.apps.length} hồ sơ đã lấy mẫu trong 30 ngày. ${c.sample} nhận xét đăng trong 180 ngày, gồm ${c.low} phản ánh 1–2 sao. ${c.excluded} nhận xét thiếu ngày hợp lệ hoặc ngoài kỳ.</p>${examples||msg('Chưa có phản ánh điểm thấp trong mẫu có ngày hợp lệ.')}
+ <div class="scFacts"><div><small>Thị trường</small><b>${c.marketScore}/100</b></div><div><small>Bằng chứng cho MVP</small><b>${c.evidenceScore}/100</b></div><div><small>Nhận xét liên quan đến tác vụ</small><b>${c.aligned}</b></div></div>
+ <h3>Vấn đề người dùng gặp</h3><p>${c.sampled}/${c.apps.length} hồ sơ đã lấy mẫu trong 30 ngày. ${c.sample} nhận xét đăng trong 180 ngày, gồm ${c.low} phản ánh 1–2 sao. ${c.excluded} nhận xét thiếu ngày hợp lệ hoặc ngoài kỳ. Đã duyệt ${c.auditMetrics.reviewed} phản ánh điểm thấp, xác nhận ${c.auditMetrics.confirmed} phản ánh liên quan.</p>${examples||msg('Chưa có phản ánh điểm thấp trong mẫu có ngày hợp lệ.')}
  <h3>Đối thủ tham chiếu</h3>${table(['Ứng dụng','Kho','Bảng / danh mục','Hạng','Giá đã thấy'],c.apps.slice(0,5).map(a=>[vaStoreLink(a.url,a.title),storeNames[a.store],collections[a.collection][0]+' / '+categoryMap[a.category][0],'#'+a.best,esc(a.trend.current?.price||'Chưa rõ')]))}
- <h3>Bằng chứng còn thiếu</h3><ul>${c.gaps.map(g=>'<li>'+esc(g)+'</li>').join('')}</ul><h3>Phép thử ít tốn kém nhất</h3><p>${esc(c.action)}</p><p>${esc(c.price)}</p>
+ ${c.experimentResults?.tested?'<h3>Kết quả thử MVP</h3><p>'+c.experimentResults.tested+' phép thử có kết quả · '+c.experimentResults.sample+' lượt tham gia · '+c.experimentResults.completed+' lượt tự hoàn thành · '+c.experimentResults.paid+' lượt thực trả tiền.</p>':''}<h3>Bằng chứng còn thiếu</h3><ul>${c.gaps.map(g=>'<li>'+esc(g)+'</li>').join('')}</ul><h3>Phép thử ít tốn kém nhất</h3><p>${esc(c.action)}</p><p>${esc(c.price)}</p>
  <details><summary>Cách tính hai điểm</summary><p>Điểm thị trường gồm hạng tốt nhất (${c.marketParts[0]}/40), loại bảng (${c.marketParts[1]}/20), số nhà phát hành (${c.marketParts[2]}/20) và số ngày quan sát (${c.marketParts[3]}/20).</p>
- <p>Điểm cho MVP gồm số phản ánh nhắc đúng cụm từ tác vụ (${c.evidenceParts[0]}/40), độ phủ nhà phát hành (${c.evidenceParts[1]}/30), chủ đề lặp ở nhiều nhà phát hành (${c.evidenceParts[2]}/20) và độ rộng mẫu (${c.evidenceParts[3]}/10). Cùng nhà phát hành và cùng phần tên chính được gộp thành một sản phẩm nhận diện. Tên nhà phát hành được chuẩn hóa theo hậu tố pháp nhân. Mô hình phân loại chủ đề chạy cục bộ. Cần đọc câu gốc để xác nhận ý nghĩa.</p></details>`,valPrint(b,c.key,'Mở bản in A4')+vaBtn('Tải phiếu .md','download',c.key,'soft','Download'));
+ <p>Điểm cho MVP gồm số phản ánh có liên quan đến tác vụ (${c.evidenceParts[0]}/40), độ phủ nhà phát hành (${c.evidenceParts[1]}/30), chủ đề lặp ở nhiều nhà phát hành (${c.evidenceParts[2]}/20) và độ rộng mẫu (${c.evidenceParts[3]}/10). Toàn phiếu có ${c.productCoverage.groups} nhóm sản phẩm, gồm ${c.productCoverage.unmatched} mã chưa ghép. Hai mã chỉ được gộp khi đã xác nhận cùng sản phẩm. Tên nhà phát hành được chuẩn hóa theo hậu tố pháp nhân. Các nhận xét đã duyệt dùng kết luận mới nhất cho đúng nội dung và ý tưởng. Mẫu chưa duyệt dùng gợi ý của máy. Cần đọc câu gốc để xác nhận ý nghĩa.</p></details>`,button('Duyệt nhận xét','audit-open',c.key,'soft')+button('Thử nghiệm MVP','experiment-open',c.key,'soft')+valPrint(b,c.key,'Mở bản in A4')+vaBtn('Tải phiếu .md','download',c.key,'soft','Download'));
 }
 function valPrices(c,b){
  return panel('Giá và mô hình · '+c.name,'<p>Hai ngày quan sát gần nhất của từng mã trên cùng kho, cùng thị trường. Một trường vừa đọc được chỉ cho biết có thêm bằng chứng.</p>'+
