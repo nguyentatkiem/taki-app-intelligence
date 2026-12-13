@@ -7,7 +7,7 @@ async function biHistory(db,country,date,current){
  const days=[previousDay(date),shiftDay(date,-7)];
  const heads=await list(db,`WITH observations AS (
   SELECT id,store,country,category,source,data_day,min(coalesce(verified_depth,depth),100) AS size,
-   row_number() OVER(PARTITION BY store,category,data_day ORDER BY observed_at DESC,id DESC) AS pos
+   row_number() OVER(PARTITION BY store,category,data_day ORDER BY COALESCE(source_updated,observed_at) DESC,observed_at DESC,id DESC) AS pos
   FROM trending_charts WHERE country=? AND data_day IN (?,?) AND collection='top_free' AND category IN ('all','games'))
   SELECT * FROM observations WHERE pos=1`,country,...days);
  const comparable=heads.filter(h=>current.some(c=>c.store===h.store&&c.category===h.category&&c.source===h.source));

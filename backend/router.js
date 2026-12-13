@@ -1,7 +1,8 @@
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 function sourceDate(value){
   if(!value)return null;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(value))throw problem(400,'Ngày dữ liệu không hợp lệ.');
+  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))throw problem(400,'Ngày dữ liệu không hợp lệ.');
+  if(!Number.isFinite(Date.parse(value))||shiftDay(value,0)!==value)throw problem(422,'Ngày dữ liệu không tồn tại.');
   return value;
 }
 async function api(request,env,path,url){
@@ -80,7 +81,7 @@ async function api(request,env,path,url){
  if(!reading&&path==='/freeze')return prepareBlueprint(db,scope,body,day,true);
  if(path==='/plan'&&reading)return updatesDue(db);
  if(path==='/import-feed'&&!reading)return importFeed(db,scope,body);
- if(path==='/countries'&&reading)return coverage(db,scope);
+ if(path==='/countries'&&reading)return coverage(db,scope,day);
  if(path==='/spread'&&reading)return {items:await crossMarket(db,scope,validId(store,body.appId),day)};
  if(!reading && path==='/batch')return scanBatch(db,body);
  if(!reading && path==='/schedule')return setScheduled(db,scope,body.enabled,body.intervalDays);
@@ -109,20 +110,23 @@ async function api(request,env,path,url){
     list(db,'SELECT * FROM opportunities WHERE store=? AND country=? ORDER BY updated_at DESC LIMIT 150',store,country),
     list(db,'SELECT started_at,finished_at,status,detail FROM source_runs WHERE scope=? ORDER BY started_at DESC LIMIT 8',key),
     dataset.chart?list(db,'SELECT id,provider,generated_at,content FROM ai_reports WHERE chart_id=? ORDER BY generated_at DESC',dataset.chart.id):[],
-    list(db,`SELECT term,MAX(observed_at) AS scanned_at FROM keyword_scans WHERE store=? AND country=? GROUP BY term_key ORDER BY scanned_at DESC LIMIT 50`,store,country)
+    list(db,`SELECT term,observed_at AS scanned_at FROM (
+      SELECT term,term_key,observed_at,ROW_NUMBER() OVER(PARTITION BY term_key ORDER BY observed_at DESC,id DESC) n
+      FROM keyword_scans WHERE store=? AND country=? AND observed_at<?)
+      WHERE n=1 ORDER BY scanned_at DESC,term_key LIMIT 50`,store,country,observationCutoff(day))
    ]);
    return {...dataset,feedUrl:store==='ios'?appleFeedUrl(scope):null,watches,tasks,runs,reports:reports.map(r=>({...JSON.parse(r.content),generated:r.generated_at})),keywords,modelReady:Boolean(env.OPENAI_API_KEY||env.OLLAMA_URL)};
  }
  if(reading&&path==='/evidence')return entryAt(db,required(body.chartId,120,'mã bảng'),scope,validId(store,body.appId));
  if(reading&&path==='/history')return {rows:await historyFor(db,scope,validId(store,body.appId),day)};
  if(path==='/keyword'){
-    const scan=await saveSearch(db,scope,required(body.term,120,'từ khóa'),!reading);
+    const scan=await saveSearch(db,scope,required(body.term,120,'từ khóa'),!reading,reading?day:null);
     return {scan,rank:scan&&body.appId?rankOf(scan.rows,body.appId):null};
  }
  if(path==='/reviews'){
     const id=validId(store,body.appId);
     if(!reading)await attributableApp(db,scope,id,body.chartId);
-    return {scan:await appReviews(db,scope,id,!reading)};
+    return {scan:await appReviews(db,scope,id,!reading,null,reading?day:null)};
  }
  if(!isRead&&path==='/watch'){
    const id=validId(store,body.appId);
@@ -141,7 +145,7 @@ async function api(request,env,path,url){
 const service={
  async fetch(request,env){
   const url=new URL(request.url),path=url.pathname;
-  if(path==='/api/health')return json({service:'TAKI App Intelligence',version:'3.0',storage:!!env.DB});
+  if(path==='/api/health')return json({service:'TAKI App Intelligence',version:'3.0.1',storage:!!env.DB});
   if(path==='/mcp')return mcpRequest(request,env);
   if(path.startsWith('/api/')){
     try{return json(await api(request,env,path.slice(4),url));}
@@ -193,10 +197,11 @@ const service={
     if(!row)return json({error:'Không tìm thấy bộ đặc tả.'},404);
     return new Response(request.method==='HEAD'?null:createBuildZip(JSON.parse(row.contents).files),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="TAKI_'+row.niche+'_'+row.data_day+'.zip"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
   }
-  if(path==='/source.zip')return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(SOURCE_ZIP),c=>c.charCodeAt(0)),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="TAKI_App_Intelligence_v3.0.zip"','Cache-Control':'no-store'}});
+  if(path==='/source.zip')return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(SOURCE_ZIP),c=>c.charCodeAt(0)),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="TAKI_App_Intelligence_v3.0.1.zip"','Cache-Control':'no-store'}});
   const asset=Object.hasOwn(assets,path)?assets[path]:null;
   if(!asset)return new Response('Not found',{status:404});
   return new Response(request.method==='HEAD'?null:asset.body,{headers:{'Content-Type':asset.type,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});
  }
 };
+export {scopeKey,sourceLabel,cleanRows};
 export default service;

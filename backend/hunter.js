@@ -60,7 +60,7 @@ async function feedbackForChart(db,scope,chart){
 async function dayCharts(db,scope,day){
  const records=await list(db,`WITH candidates AS (
   SELECT c.id,c.country,c.data_day,c.source,coalesce(c.verified_depth,c.depth) AS size,
-   row_number() OVER(PARTITION BY c.country,c.data_day ORDER BY c.observed_at DESC,c.id DESC) AS ord
+   row_number() OVER(PARTITION BY c.country,c.data_day ORDER BY COALESCE(c.source_updated,c.observed_at) DESC,c.observed_at DESC,c.id DESC) AS ord
   FROM trending_charts c WHERE c.store=? AND c.category=? AND c.collection=?
    AND ((c.data_day BETWEEN ? AND ?) OR (c.data_day=? AND c.country=?)))
   SELECT c.id,c.country,c.data_day,c.source,c.size,json_group_object(e.app_id,e.rank) ranks

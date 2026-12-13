@@ -29,14 +29,14 @@ function schedulePanel(){
 }
 function globalView(){
  const info=detail.coverage;if(!info)return msg('Chưa tải được danh sách thị trường.');
- const saved=info.items.filter(x=>x.latest),today=saved.filter(x=>x.latest.data_day===isoDay());
+ const saved=info.items.filter(x=>x.latest),today=saved.filter(x=>x.latest.data_day===(state.day||isoDay()));
  return `<div class="grid kpis liveMetrics">
   ${metric('Có dữ liệu',saved.length+'/'+info.items.length,'Thị trường trong loại bảng này','Globe2','#245cda')}
   ${metric('Vị trí đã lưu',number(saved.reduce((s,m)=>s+m.latest.depth,0)),'Tổng các mốc gần nhất','Trophy','#09a277')}
-  ${metric('Đúng ngày hôm nay',today.length,'Theo ngày Việt Nam','CalendarCheck','#9958cf')}
+  ${metric(state.day?'Đúng ngày đã chọn':'Đúng ngày hôm nay',today.length,'Theo ngày Việt Nam','CalendarCheck','#9958cf')}
   ${metric('Quét định kỳ',info.items.filter(x=>x.enabled).length,'Thị trường đã chọn','Clock3','#c38319')}
  </div>`+panel('Bảng xếp hạng quốc tế',table(['Thị trường','Ứng dụng đứng đầu','Độ sâu','Ngày nguồn','Lịch',''],
- info.items.map(({country,enabled,latest})=>[button(regionFlag(country)+' '+countryNames[country],'country',country,'link'),esc(latest?.leader||'Chưa thu thập'),latest?.depth||'—',dayText(latest?.data_day),enabled?'Đã chọn':'Thủ công',button(latest?'Mở bảng':'Lấy bảng',latest?'country':'collectCountry',country,'soft')])),button('Quản lý lịch','page','admin','','CalendarDays'));
+ info.items.map(({country,enabled,latest})=>[button(regionFlag(country)+' '+countryNames[country],'country',country,'link'),esc(latest?.leader||'Chưa thu thập'),latest?.depth||'—',dayText(latest?.data_day),enabled?'Đã chọn':'Thủ công',!latest&&state.day&&state.day!==isoDay()?'—':button(latest?'Mở bảng':'Lấy bảng',latest?'country':'collectCountry',country,'soft')])),button('Quản lý lịch','page','admin','','CalendarDays'));
 }
 function appResearch(a){
  const list=detail.spread||[];
@@ -127,7 +127,7 @@ document.addEventListener('click',async event=>{
  if(act==='preset')await ask(presets.find(p=>p[0]===arg)?.[2]||'Top 5 ứng dụng dẫn đầu',arg);
  if(act==='creative')await openCreative(arg);
  if(act==='collection')navigate({collection:arg,app:'',day:''});
- if(act==='country')navigate({country:arg,page:'charts',day:'',app:''});
+ if(act==='country')navigate({country:arg,page:'charts',day:state.day,app:''});
  if(act==='foreign'){const [country,day,app]=arg.split('|');navigate({page:'apps',country,day,app});}
  if(act==='found')navigate({page:'apps',app:arg,day:''});
  if(act==='collectCountry')await mutate(()=>call('collect',{country:arg},true),()=>toast('Đã lấy bảng '+countryNames[arg]));

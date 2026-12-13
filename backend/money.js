@@ -4,7 +4,7 @@ const moneyKey=(store,id)=>store+'|'+id;
 const moneySort=(a,b)=>b.score-a.score||a.best-b.best||b.days-a.days||a.ref.localeCompare(b.ref);
 const moneyLatest=`WITH versions AS (
  SELECT id,store,country,collection,category,data_day,source,observed_at,coalesce(verified_depth,depth) depth,
- row_number() OVER(PARTITION BY store,country,collection,category,data_day ORDER BY observed_at DESC,id DESC) revision
+ row_number() OVER(PARTITION BY store,country,collection,category,data_day ORDER BY COALESCE(source_updated,observed_at) DESC,observed_at DESC,id DESC) revision
  FROM trending_charts WHERE country=? AND data_day BETWEEN ? AND ? AND ${moneyFilter}),
  heads AS (SELECT * FROM versions WHERE revision=1)`;
 async function moneyInputs(db,country,from,day){

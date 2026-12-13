@@ -1,4 +1,4 @@
-// Native Apple Silicon entry point for the bundled TAKI 3.0 localhost service.
+// Native Apple Silicon entry point for the bundled TAKI 3.0.1 localhost service.
 package main
 
 import (
@@ -10,10 +10,10 @@ import (
 	"syscall"
 )
 
-const name = "TAKI App Intelligence 3.0.app"
+const name = "TAKI App Intelligence 3.0.1.app"
 
 func alert(text string) {
-	script := "on run argv\ndisplay alert \"TAKI App Intelligence 3.0\" message (item 1 of argv) buttons {\"Đóng\"} default button 1\nend run"
+	script := "on run argv\ndisplay alert \"TAKI App Intelligence 3.0.1\" message (item 1 of argv) buttons {\"Đóng\"} default button 1\nend run"
 	_ = exec.Command("/usr/bin/osascript", "-e", script, text).Run()
 }
 

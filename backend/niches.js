@@ -14,7 +14,7 @@ async function nicheCharts(db,country,day){
  // Latest source revision for each exact chart. Do not mix countries or add apps from an older date.
  const heads=await list(db,`SELECT id,store,country,category,data_day,source,depth,observed_at FROM (
   SELECT id,store,country,category,data_day,source,coalesce(verified_depth,depth) AS depth,observed_at,
-   row_number() OVER(PARTITION BY country,store,category,data_day ORDER BY observed_at DESC,id DESC) AS n
+   row_number() OVER(PARTITION BY country,store,category,data_day ORDER BY COALESCE(source_updated,observed_at) DESC,observed_at DESC,id DESC) AS n
    FROM trending_charts WHERE collection='top_free' AND category IN ('all','games') AND
    (data_day=? OR (country=? AND data_day=?))) WHERE n=1 ORDER BY country,category,store`,day,country,previousDay(day));
  const current=heads.filter(x=>x.country===country&&x.data_day===day);

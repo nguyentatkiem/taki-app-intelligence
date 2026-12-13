@@ -4,7 +4,7 @@ import {readFileSync,mkdtempSync,rmSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
-import worker from '../dist/server/index.js';
+import worker,{sourceLabel,cleanRows} from '../dist/server/index.js';
 import {openDatabase} from './local.mjs';
 import {exportDay,mergeDay,snapshot,installDatabase,workstation} from './workstation.mjs';
 
@@ -23,25 +23,41 @@ async function invoke(path,body={},expected=200) {
  assert.equal(response.status,expected,JSON.stringify(result).slice(0,450));
  return result;
 }
-function fixture(date,store,rank,source='store'){
- const digest=createHash('sha256').update(date+store+source).digest('hex');
+function fixture(date,store,rank,source=sourceLabel({store,country:'VN'})){
+ const data=cleanRows(store,Array.from({length:100},(_,n)=>{
+  const focus=n+1===rank;
+  const id=focus?'123456':String(321001+n);
+  return {id:store==='ios'?id:'com.example.app'+id,name:focus?'Photo editor':'General '+(n+1),publisher:'Publisher '+(n+1)%4,released:focus?ago(5):null};
+ }));
+ const digest=createHash('sha256').update(JSON.stringify([store+'/VN',data])).digest('hex');
  const id=store+'_VN_'+date+'_'+digest.slice(0,24);
  db.prepare('INSERT INTO trending_charts(id,store,country,category,collection,data_day,observed_at,depth,verified_depth,digest,source) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
  .run(id,store,'VN','all','top_free',date,date+'T00:00:00+07:00',100,100,digest,source);
  const add=db.prepare('INSERT INTO trending_chart_entries(chart_id,rank,app_id,title,publisher,released) VALUES(?,?,?,?,?,?)');
- for(let i=1;i<=100;i++){
-  const focus=i===rank;
-  const app=focus?'123456':String(321000+i);
-  add.run(id,i,store==='ios'?app:'com.example.app'+app,focus?'Photo editor':'General '+i,'Publisher '+i%4,focus?ago(5):null);
- }
+ for(const r of data)add.run(id,r.rank,r.id,r.name,r.publisher,r.released);
 }
 try{
  fixture(day,'ios',1);
  fixture(day,'android',2);
  fixture(ago(1),'ios',23);
  fixture(ago(7),'ios',41,'different');
+ // A scan at 17:00 UTC belongs to tomorrow in Vietnam.
+ const before=ago(1)+'T16:59:59.999Z',after=ago(1)+'T17:00:00.000Z';
+ for(const [id,stamp] of [['before',before],['after',after]]){
+  db.prepare('INSERT INTO review_scans VALUES(?,?,?,?,?,?)').run(id,'ios','VN','123456',stamp,'[]');
+  db.prepare('INSERT INTO keyword_scans VALUES(?,?,?,?,?,?,?)').run(id,'ios','VN','photo','photo',stamp,'[]');
+ }
+ const past={day:ago(1),appId:'123456'};
+ assert.equal((await invoke('query',{...past,resource:'reviews'})).scan.id,'before');
+ assert.equal((await invoke('query',{...past,resource:'keyword',term:'photo'})).scan.id,'before');
+ assert.equal((await invoke('query',{...past,resource:'market'})).keywords[0].scanned_at,before);
+ assert.equal((await invoke('query',{...past,resource:'countries'})).items.find(r=>r.country==='VN').latest.data_day,ago(1));
+ assert.equal((await invoke('query',{...past,resource:'reviews',day:ago(3)})).scan,null);
+ assert.equal((await invoke('query',{resource:'keyword',term:'photo'})).scan.id,'after');
+ await invoke('query',{resource:'market',day:'2026-02-30'},422);
  const board=await invoke('query',{resource:'factory'});
  assert.equal(board.radar.rising,1);
+ assert.equal(board.radar.dated,2);
  assert.equal(board.radar.newReleases,2);
  assert.equal(board.radar.apps.find(a=>a.id==='123456').week,null);
  assert.equal(board.ideas[0].key,'photo');
@@ -97,9 +113,26 @@ try{
  broken.checksum=createHash('sha256').update(JSON.stringify(broken.charts)).digest('hex');
  assert.throws(()=>mergeDay(sync,broken));
  assert.equal(sync.prepare('SELECT count(*) n FROM trending_charts').get().n,0);
+ const changed=structuredClone(bundle);
+ changed.charts.at(-1).rows[0].title='Changed after capture';
+ changed.checksum=createHash('sha256').update(JSON.stringify(changed.charts)).digest('hex');
+ assert.throws(()=>mergeDay(sync,changed),/không khớp mã dữ liệu gốc/);
+ assert.equal(sync.prepare('SELECT count(*) n FROM trending_charts').get().n,0);
  assert.equal(mergeDay(sync,bundle).added,2);
+ assert.throws(()=>mergeDay(sync,changed));
  assert.equal(mergeDay(sync,bundle).skipped,2);
  sync.close();
+ // Fetching an older revision later must never change the leader or the forecast.
+ const iosId=db.prepare("SELECT id FROM trending_charts WHERE store='ios' AND data_day=?").get(day).id;
+ db.prepare("UPDATE trending_charts SET source_updated=? WHERE id=?").run(day+'T01:00:00.000Z',iosId);
+ fixture(day,'ios',19);
+ db.prepare("UPDATE trending_charts SET source_updated=?,observed_at=? WHERE store='ios' AND data_day=? AND id<>?")
+   .run(day+'T00:00:00.000Z',day+'T02:00:00.000Z',day,iosId);
+ assert.equal((await invoke('query',{resource:'market'})).chart.id,iosId);
+ assert.equal((await invoke('query',{resource:'history',appId:'123456'})).rows[0].rank,1);
+ assert.equal((await invoke('query',{resource:'factory'})).radar.apps.find(a=>a.id==='123456').rank,1);
+ assert.equal((await invoke('factory-forecast',{appId:'123456'})).latest.rank,1);
+ assert.equal(exportDay(db,day).charts.find(c=>c.head.store==='ios').head.id,iosId);
  const earlier=join(folder,'1.9'),next=join(folder,'3.0');
  mkdirSync(earlier);mkdirSync(next);
  const oldfile=join(earlier,'taki.sqlite');

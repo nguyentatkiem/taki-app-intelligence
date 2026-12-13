@@ -7,7 +7,7 @@ async function hash(value){
 const now=()=>new Date().toISOString();
 const dimensions='store=? AND country=? AND collection=? AND category=?';
 async function findHead(db,scope,day) {
- const statement='SELECT * FROM trending_charts WHERE '+dimensions+(day?' AND data_day=?':'')+' ORDER BY data_day DESC,observed_at DESC,id DESC LIMIT 1';
+ const statement='SELECT * FROM trending_charts WHERE '+dimensions+(day?' AND data_day=?':'')+' ORDER BY data_day DESC,COALESCE(source_updated,observed_at) DESC,observed_at DESC,id DESC LIMIT 1';
  const row=await sql(db,statement,...scopeFields(scope),...(day?[day]:[])).first();
  if(row) row.depth=row.verified_depth??row.depth;
  return row;
@@ -40,7 +40,13 @@ async function scanChart(db,scope){
     WHERE NOT EXISTS(SELECT 1 FROM source_runs WHERE scope=? AND status='running' AND started_at>?)`,token,key,started,key,new Date(Date.now()-90e3).toISOString()).run();
   if(!result.meta.changes)throw problem(409,'Đã có lượt lấy bảng đang chạy.');
   try{
-    const write=await saveSnapshot(db,scope,await chartSource(scope),now());
+    const raw=await chartSource(scope);
+    if(raw.updated){
+      const saved=await findHead(db,scope,observedDay(raw.updated));
+      if(saved?.source_updated && Date.parse(saved.source_updated)>Date.parse(raw.updated))
+        throw problem(409,'Đã lưu phiên bản mới hơn cho cùng ngày. Giữ bảng mới nhất.');
+    }
+    const write=await saveSnapshot(db,scope,raw,now());
     await sql(db,"UPDATE source_runs SET status='ok',finished_at=?,detail=? WHERE id=?",now(),write.id,token).run();
     return write;
   }catch(err){
@@ -71,31 +77,37 @@ async function market(db,scope,day){
   return {...base,chart,prior,...compareCharts(current,before)};
 }
 async function historyFor(db,scope,id,until){
-  return list(db,`WITH ranked AS (SELECT *,ROW_NUMBER() OVER(PARTITION BY data_day ORDER BY observed_at DESC,id DESC) AS revision FROM trending_charts WHERE ${dimensions} AND data_day<=?)
+  return list(db,`WITH ranked AS (SELECT *,ROW_NUMBER() OVER(PARTITION BY data_day ORDER BY COALESCE(source_updated,observed_at) DESC,observed_at DESC,id DESC) AS revision FROM trending_charts WHERE ${dimensions} AND data_day<=?)
     SELECT c.data_day AS day,c.id AS chart_id,COALESCE(c.verified_depth,c.depth) AS depth,e.rank FROM ranked c LEFT JOIN trending_chart_entries e ON e.chart_id=c.id AND e.app_id=?
     WHERE revision=1 ORDER BY c.data_day DESC LIMIT 365`,...scopeFields(scope),until||'9999-12-31',id);
 }
-async function saveSearch(db,scope,term,job){
+// YYYY-MM-DD is a Vietnamese calendar date. The next local midnight is exclusive.
+function observationCutoff(day){
+  return day?localMidnight(shiftDay(day,1)):'9999-12-31T23:59:59.999Z';
+}
+async function saveSearch(db,scope,term,job,until=null){
   const key=term.normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase();
   if(key.length<1||key.length>120)throw problem(422,'Từ khóa cần từ 1 đến 120 ký tự.');
-  const query='SELECT * FROM keyword_scans WHERE store=? AND country=? AND term_key=? ORDER BY observed_at DESC LIMIT 1';
-  let record=await sql(db,query,scope.store,scope.country,key).first();
+  const query='SELECT * FROM keyword_scans WHERE store=? AND country=? AND term_key=? AND observed_at<? ORDER BY observed_at DESC,id DESC LIMIT 1';
+  const args=[scope.store,scope.country,key,observationCutoff(until)];
+  let record=await sql(db,query,...args).first();
   if(job && (!record||Date.now()-Date.parse(record.observed_at)>12*3600e3)){
     const result=await asoGuardSource(db,scope,observedDay(now()),'scan',key,()=>fetchKeyword(scope,key));
     const id=crypto.randomUUID();
     await sql(db,'INSERT INTO keyword_scans VALUES(?,?,?,?,?,?,?)',id,scope.store,scope.country,term.trim(),key,now(),JSON.stringify(result)).run();
-    record=await sql(db,query,scope.store,scope.country,key).first();
+    record=await sql(db,query,...args).first();
   }
   if(!record)return null;
   const {result_json,...meta}=record;return {...meta,rows:JSON.parse(result_json)};
 }
-async function appReviews(db,scope,id,refresh,imported=null){
-  const query='SELECT * FROM review_scans WHERE store=? AND country=? AND app_id=? ORDER BY observed_at DESC LIMIT 1';
-  let record=await sql(db,query,scope.store,scope.country,id).first();
+async function appReviews(db,scope,id,refresh,imported=null,until=null){
+  const query='SELECT * FROM review_scans WHERE store=? AND country=? AND app_id=? AND observed_at<? ORDER BY observed_at DESC,id DESC LIMIT 1';
+  const args=[scope.store,scope.country,id,observationCutoff(until)];
+  let record=await sql(db,query,...args).first();
   if(refresh && (!record||Date.now()-Date.parse(record.observed_at)>12*3600e3)){
     const fresh=(imported||await fetchReviews(scope,id)).map(r=>({...r,topic:classify(r.text)}));
     await sql(db,'INSERT INTO review_scans VALUES(?,?,?,?,?,?)',crypto.randomUUID(),scope.store,scope.country,id,now(),JSON.stringify(fresh)).run();
-    record=await sql(db,query,scope.store,scope.country,id).first();
+    record=await sql(db,query,...args).first();
   }
   if(!record)return null;
   const {result_json,...meta}=record;return {...meta,rows:JSON.parse(result_json)};

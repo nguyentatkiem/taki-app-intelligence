@@ -30,13 +30,13 @@ async function setScheduled(db,scope,enabled,intervalDays=1){
   scopeKey(scope),...scopeFields(scope),Number(enabled),now(),intervalDays).run();
  return {scope,enabled,intervalDays};
 }
-async function coverage(db,scope){
+async function coverage(db,scope,day=null){
  const [plan,batches]=await Promise.all([readPlan(db),list(db,`WITH newest AS (
   SELECT id,store,country,collection,category,data_day,observed_at,COALESCE(verified_depth,depth) AS depth,
-   ROW_NUMBER() OVER(PARTITION BY country ORDER BY data_day DESC,observed_at DESC,id DESC) AS ord
-  FROM trending_charts WHERE store=? AND collection=? AND category=?)
+   ROW_NUMBER() OVER(PARTITION BY country ORDER BY data_day DESC,COALESCE(source_updated,observed_at) DESC,observed_at DESC,id DESC) AS ord
+  FROM trending_charts WHERE store=? AND collection=? AND category=? AND (? IS NULL OR data_day=?))
   SELECT n.*,e.title AS leader,e.app_id AS app_id,e.image AS image FROM newest n JOIN trending_chart_entries e
-  ON e.chart_id=n.id AND e.rank=1 WHERE ord=1`,scope.store,scope.collection,scope.category)]);
+  ON e.chart_id=n.id AND e.rank=1 WHERE ord=1`,scope.store,scope.collection,scope.category,day,day)]);
  const lookup=new Map(batches.map(x=>[x.country,x]));
  const included=new Set(plan.map(scopeKey));
  const setting=await sql(db,'SELECT interval_days FROM scan_settings WHERE scope=?',scopeKey(scope)).first();
@@ -63,7 +63,7 @@ async function scanBatch(db,body){
 async function crossMarket(db,scope,id,day){
  return list(db,`WITH latest AS (
  SELECT id, country,data_day,coalesce(verified_depth,depth) AS size,
- ROW_NUMBER() OVER(PARTITION BY country ORDER BY data_day DESC,observed_at DESC,id DESC) AS ord
+ ROW_NUMBER() OVER(PARTITION BY country ORDER BY data_day DESC,COALESCE(source_updated,observed_at) DESC,observed_at DESC,id DESC) AS ord
  FROM trending_charts WHERE store=? AND category=? AND collection=? AND data_day<=?)
  SELECT latest.id AS chartId, latest.country,latest.data_day AS day,latest.size,e.rank,e.title
  FROM latest LEFT JOIN trending_chart_entries e ON latest.id=e.chart_id AND e.app_id=?

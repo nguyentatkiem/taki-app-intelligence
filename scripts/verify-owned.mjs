@@ -6,7 +6,7 @@ const source=(name)=>readFileSync(new URL('../'+name,import.meta.url),'utf8');
 const target=new DatabaseSync(':memory:');
 target.exec('PRAGMA foreign_keys=ON;');
 target.exec(source('drizzle/0013_owned.sql'));
-target.exec('CREATE TABLE trending_charts(id TEXT PRIMARY KEY, store TEXT, country TEXT, collection TEXT, category TEXT, data_day TEXT, observed_at TEXT);CREATE TABLE trending_chart_entries(chart_id TEXT,app_id TEXT,rank INTEGER);');
+target.exec('CREATE TABLE trending_charts(id TEXT PRIMARY KEY, store TEXT, country TEXT, collection TEXT, category TEXT, data_day TEXT, observed_at TEXT, source_updated TEXT);CREATE TABLE trending_chart_entries(chart_id TEXT,app_id TEXT,rank INTEGER);');
 function prepare(query,values=[]){
   const statement=target.prepare(query);
   return {bind:(...p)=>prepare(query,p),all:async()=>({results:statement.all(...values)}),execute:()=>statement.run(...values)};
@@ -32,7 +32,7 @@ assert.equal(board.imports.length,1);
 assert.equal(board.summary.find(x=>x.metric==='apple_proceeds'&&x.unit==='USD').total,61.5);
 assert.equal(board.summary.find(x=>x.metric==='apple_proceeds'&&x.unit==='GBP').total,12);
 assert.equal(board.summary.find(x=>x.metric==='apple_app_units').total,57);
-target.exec("INSERT INTO trending_charts VALUES('old','ios','US','top_free','all','2026-12-11','2026-12-11T00:00:01'); INSERT INTO trending_charts VALUES('new','ios','US','top_free','all','2026-12-11','2026-12-11T00:00:02'); INSERT INTO trending_chart_entries VALUES('old','123456',3)");
+target.exec("INSERT INTO trending_charts VALUES('old','ios','US','top_free','all','2026-12-11','2026-12-11T00:00:01',NULL); INSERT INTO trending_charts VALUES('new','ios','US','top_free','all','2026-12-11','2026-12-11T00:00:02',NULL); INSERT INTO trending_chart_entries VALUES('old','123456',3)");
 board=await ownedBoard(db,{ownedRegion:'US'});assert(board.rows.every(r=>r.rank==null));
 target.exec("INSERT INTO trending_chart_entries VALUES('new','123456',5)");
 board=await ownedBoard(db,{ownedRegion:'US'});assert(board.rows.every(r=>r.rank===5));

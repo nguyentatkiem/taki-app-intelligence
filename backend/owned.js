@@ -141,7 +141,7 @@ async function ownedBoard(db,body){
     const ids=rankRows.map((r,i)=>[i,r.store,r.region,r.day,r.store_id]);
     const ranks=await list(db,`WITH input AS (SELECT value->>0 AS pos,value->>1 AS store,value->>2 AS region,value->>3 AS day,value->>4 AS id FROM json_each(?))
        SELECT i.pos,e.rank FROM input i LEFT JOIN trending_chart_entries e ON e.app_id=i.id AND e.chart_id=(SELECT c.id FROM trending_charts c
-        WHERE c.store=i.store AND c.country=i.region AND c.data_day=i.day AND c.collection='top_free' AND c.category='all' ORDER BY c.observed_at DESC,c.id DESC LIMIT 1)`,JSON.stringify(ids));
+        WHERE c.store=i.store AND c.country=i.region AND c.data_day=i.day AND c.collection='top_free' AND c.category='all' ORDER BY COALESCE(c.source_updated,c.observed_at) DESC,c.observed_at DESC,c.id DESC LIMIT 1)`,JSON.stringify(ids));
     for(const x of ranks)rankRows[x.pos].rank=x.rank;
   }
   return {apps,regions:regions.map(r=>r.region),imports,summary,rows:rankRows.map(({report_id,account_ref,...r})=>r),offset,more:rows.length>80};

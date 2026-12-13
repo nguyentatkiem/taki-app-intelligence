@@ -59,7 +59,7 @@ async function coverageHealthBoard(db,scope,span){
   list(db,'SELECT day FROM coverage_plan_days WHERE day>=? AND day<=? ORDER BY day',start,today),
   sql(db,'SELECT MIN(day) AS day FROM coverage_plan_days').first(),
   list(db,`WITH ranked AS (SELECT data_day AS day,id,source,observed_at,COALESCE(verified_depth,depth) AS depth,
-    ROW_NUMBER() OVER (PARTITION BY data_day ORDER BY observed_at DESC,id DESC) AS latest
+    ROW_NUMBER() OVER (PARTITION BY data_day ORDER BY COALESCE(source_updated,observed_at) DESC,observed_at DESC,id DESC) AS latest
     FROM trending_charts WHERE ${dimensions} AND data_day>=? AND data_day<=?) SELECT * FROM ranked WHERE latest=1`,
     ...scopeFields(scope),start,today),
   list(db,'SELECT day FROM coverage_due_scopes WHERE scope=? AND day>=? AND day<=?',key,start,today)

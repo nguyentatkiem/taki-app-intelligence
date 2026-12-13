@@ -27,7 +27,7 @@ async function forecast(db,scope,requested,body){
  if(typeof exponent!=='number'||!Number.isFinite(exponent)||exponent<0.1||exponent>2)throw problem(422,'Hệ số hạng cần từ 0,1 đến 2.');
  const from=shiftDay(cutoff,-29);
  const args=[...scopeFields(scope),from,cutoff];
- const heads='WITH observed AS (SELECT id,data_day,source,ROW_NUMBER() OVER(PARTITION BY data_day ORDER BY observed_at DESC,id DESC) n FROM trending_charts WHERE '+dimensions+' AND data_day BETWEEN ? AND ?) ';
+ const heads='WITH observed AS (SELECT id,data_day,source,ROW_NUMBER() OVER(PARTITION BY data_day ORDER BY COALESCE(source_updated,observed_at) DESC,observed_at DESC,id DESC) n FROM trending_charts WHERE '+dimensions+' AND data_day BETWEEN ? AND ?) ';
  const [history,owned,providers]=await Promise.all([
   list(db,heads+'SELECT c.id,c.data_day day,c.source,e.rank,e.title FROM observed c JOIN trending_chart_entries e ON c.id=e.chart_id WHERE n=1 AND e.app_id=? ORDER BY day',...args,appId),
   list(db,heads+'SELECT c.data_day day,c.source,e.app_id appId,e.rank, d.metric, d.value, d.unit FROM observed c JOIN trending_chart_entries e ON e.chart_id=c.id JOIN owned_daily_metrics d ON d.day=c.data_day AND d.store_id=e.app_id JOIN owned_report_partitions p ON p.id=d.report_id WHERE c.n=1 AND d.region=? AND p.store=? AND e.app_id<>? AND d.metric IN (?,?) AND d.value>=0 ORDER BY day,e.app_id',...args,scope.country,scope.store,appId,scope.store==='ios'?'apple_app_units':'user_installs','apple_proceeds'),

@@ -15,10 +15,12 @@ function experimentHeader(){
 }
 function experimentView(){
  const b=detail.experiments,r=b.report,selected=b.ideas.find(i=>i.key===state.niche);
- const options=b.ideas.map(i=>'<option value="'+esc(i.key)+'" '+(selected?.key===i.key?'selected':'')+'>'+esc(i.name)+'</option>').join('');
+ const unavailable=!!state.niche&&!selected;
+ const placeholder=unavailable?'<option value="" selected disabled>Chọn một ý tưởng có phiếu</option>':'';
+ const options=placeholder+b.ideas.map(i=>'<option value="'+esc(i.key)+'" '+(selected?.key===i.key?'selected':'')+'>'+esc(i.name)+'</option>').join('');
  const picker='<form id="experiment-date" class="toolbar"><label>Ngày phiếu <input type="date" name="day" max="'+isoDay()+'" value="'+esc(state.day)+'"></label><button class="btn">Áp dụng</button>'+button('Mọi ngày','experiment-all')+'</form>';
- const start=b.ideas.length?'<form id="experiment-select" class="toolbar"><label>Ý tưởng <select name="key">'+options+'</select></label><button class="btn blue">Bắt đầu phép thử</button></form>':msg('Thị trường và ngày đã chọn chưa có phiếu. Chọn một ngày có dữ liệu trong Kiểm chứng nhu cầu.');
- const baseline=panel('Bắt đầu từ phiếu kiểm chứng',picker+'<p>'+esc(countryNames[b.country])+' · Phiếu nguồn '+dayText(b.briefDay)+' · '+(b.frozen?'Đã chốt bộ điểm ban đầu.':'Lần tạo thử nghiệm đầu tiên sẽ chốt điểm và nội dung của toàn bộ phiếu trong ngày, kể cả ý tưởng chưa được đội chọn.')+'</p>'+start);
+ const start=b.ideas.length?'<form id="experiment-select" class="toolbar"><label>Ý tưởng <select name="key" required>'+options+'</select></label><button class="btn blue">Bắt đầu phép thử</button></form>':msg('Thị trường và ngày đã chọn chưa có phiếu. Chọn một ngày có dữ liệu trong Kiểm chứng nhu cầu.');
+ const baseline=panel('Bắt đầu từ phiếu kiểm chứng',picker+(unavailable?msg('Ý tưởng đã chọn chưa có phiếu kiểm chứng trong ngày này. Hãy đổi ngày hoặc chọn rõ một ý tưởng khác.'):'')+'<p>'+esc(countryNames[b.country])+' · Phiếu nguồn '+dayText(b.briefDay)+' · '+(b.frozen?'Đã chốt bộ điểm ban đầu.':'Lần tạo thử nghiệm đầu tiên sẽ chốt điểm và nội dung của toàn bộ phiếu trong ngày, kể cả ý tưởng chưa được đội chọn.')+'</p>'+start);
  const ranked=r.ideas.map(i=>[esc(i.idea_name),dayText(i.brief_day),i.evidence_score+'/100',i.market_score+'/100',i.tested+' / '+i.started,number(i.sample),number(i.completed),number(i.paid),i.payingRate==null?'—':number(Math.round(i.payingRate*1000)/10)+'%']);
  const leaderboard=panel('Ý tưởng điểm cao có khách trả tiền',r.ideas.length?
   '<p>'+r.withPayers+' / '+r.ideas.length+' ý tưởng có lượt thực trả tiền. '+r.withOutcomes+' ý tưởng đã có kết quả. Xếp theo điểm bằng chứng trước, sau đó điểm thị trường.</p>'+

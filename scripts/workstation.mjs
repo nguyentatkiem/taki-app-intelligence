@@ -1,4 +1,5 @@
 import {DatabaseSync, backup} from 'node:sqlite';
+import {scopeKey,sourceLabel,cleanRows} from '../dist/server/index.js';
 import {existsSync,mkdirSync,readFileSync,writeFileSync,readdirSync,renameSync,rmSync,linkSync} from 'node:fs';
 import {join,dirname,basename} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -74,13 +75,22 @@ export async function installDatabase(data,file,starter) {
 
 export function exportDay(db,date){
   const day=date||db.prepare('SELECT MAX(data_day) AS day FROM trending_charts').get().day;
-  const heads=db.prepare('SELECT * FROM (SELECT *,row_number() OVER(PARTITION BY store,country,category,collection ORDER BY observed_at DESC,id DESC) n FROM trending_charts WHERE data_day=?) WHERE n=1 ORDER BY id').all(day);
+  const heads=db.prepare('SELECT * FROM (SELECT *,row_number() OVER(PARTITION BY store,country,category,collection ORDER BY COALESCE(source_updated,observed_at) DESC,observed_at DESC,id DESC) n FROM trending_charts WHERE data_day=?) WHERE n=1 ORDER BY id').all(day);
   const entries=db.prepare('SELECT rank,app_id,title,publisher,image,genre,rating,released FROM trending_chart_entries WHERE chart_id=? ORDER BY rank');
   const charts=heads.map(({n,...h})=>({head:h,rows:entries.all(h.id)}));
   if(!charts.length)throw Error('Chưa có bảng để xuất ngày này.');
   return {format:'TAKI-charts-1',day,charts,checksum:sha(JSON.stringify(charts))};
 }
 
+// Use the same row order and normalisation as saveSnapshot before trusting a transferred chart ID.
+function verifyChart(h,rows){
+  const key=scopeKey(h);
+  if(h.source!==sourceLabel(h))throw Error('Tên nguồn không khớp kho hoặc loại bảng.');
+  const restored=cleanRows(h.store,rows.map(r=>({...r,id:r.app_id,name:r.title})));
+  if(sha(JSON.stringify([key,restored]))!==h.digest)
+    throw Error('Nội dung bảng '+key+' không khớp mã dữ liệu gốc.');
+  return key;
+}
 function validText(v,n){return typeof v==='string'&&v.length<=n&&!/[\x00-\x08\x0b-\x1f]/.test(v);}
 export function mergeDay(db,bundle){
   const {day,charts,checksum,format}=bundle;
@@ -90,7 +100,9 @@ export function mergeDay(db,bundle){
      !Array.isArray(charts)||!charts.length||charts.length>500||sha(JSON.stringify(charts))!==checksum)invalid();
   const head=db.prepare('INSERT INTO trending_charts(id,store,country,collection,category,data_day,observed_at,source_updated,source,depth,verified_depth,digest,ingestion) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');
   const entry=db.prepare('INSERT INTO trending_chart_entries(chart_id,rank,app_id,title,publisher,image,genre,rating,released) VALUES(?,?,?,?,?,?,?,?,?)');
-  const seen=db.prepare('SELECT digest FROM trending_charts WHERE id=?');
+  const seen=db.prepare('SELECT * FROM trending_charts WHERE id=?');
+  const storedRows=db.prepare('SELECT rank,app_id,title,publisher,image,genre,rating,released FROM trending_chart_entries WHERE chart_id=? ORDER BY rank');
+  const scopes=new Set();
   let added=0;
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -103,18 +115,26 @@ export function mergeDay(db,bundle){
          h.depth!==Math.min(100,rows.length)||!Number.isFinite(Date.parse(h.observed_at))||
          Date.parse(h.observed_at)>Date.now()+3600000||!Number.isFinite(Date.parse(h.source_updated||h.observed_at))||
          vnTime(Date.parse(h.source_updated||h.observed_at)).slice(0,10)!==day)invalid();
-      const previous=seen.get(h.id);
-      if(previous && previous.digest!==h.digest) invalid();
       const ids=new Set();
       for(const [index,r] of rows.entries()){
-        if(r.rank!==index+1||ids.has(r.app_id)||!(h.store==='ios'?/^\d{4,16}$/:/^[\w]+(?:\.[\w]+)+$/).test(r.app_id)||
-           !validText(r.title,300)||!validText(r.publisher||'',300)||!validText(r.genre||'',100)||
+        if(r.rank!==index+1||typeof r.app_id!=='string'||ids.has(r.app_id)||!(h.store==='ios'?/^\d{4,16}$/:/^[\w]+(?:\.[\w]+)+$/).test(r.app_id)||
+           !validText(r.title,300)||!r.title.trim()||r.title!==r.title.trim()||!validText(r.publisher||'',300)||!validText(r.genre||'',100)||
            (r.image&&!/^https:\/\/[\w.-]+\.(mzstatic\.com|googleusercontent\.com|ggpht\.com)\//i.test(r.image))||
-           (r.released&&!/^\d{4}-\d{2}-\d{2}$/.test(r.released))||
+           (r.released&&(!/^\d{4}-\d{2}-\d{2}$/.test(r.released)||!Number.isFinite(Date.parse(r.released))||new Date(r.released).toISOString().slice(0,10)!==r.released))||
            (r.rating!=null&&(!Number.isFinite(r.rating)||r.rating<0||r.rating>5)))invalid();
         ids.add(r.app_id);
       }
-      if(previous)continue;
+      const key=verifyChart(h,rows);
+      if(scopes.has(key))invalid();
+      scopes.add(key);
+      const previous=seen.get(h.id);
+      if(previous){
+        if(previous.digest!==h.digest||previous.data_day!==day||scopeKey(previous)!==key)invalid();
+        const stored=storedRows.all(h.id);
+        if(stored.length!==rows.length||stored.some((r,i)=>r.rank!==i+1))invalid();
+        verifyChart(previous,stored);
+        continue;
+      }
       head.run(h.id,h.store,h.country,h.collection,h.category,day,h.observed_at,h.source_updated,h.source,h.depth,h.verified_depth,h.digest,'sync');
       for(const r of rows)entry.run(h.id,r.rank,r.app_id,r.title,r.publisher,r.image,r.genre,r.rating,r.released);
       added++;

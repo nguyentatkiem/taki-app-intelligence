@@ -1,6 +1,6 @@
 async function movementBoard(db, country, day, category, collection) {
  const args=[country,category,collection,day,previousDay(day),shiftDay(day,-7)];
- const heads=await list(db,'SELECT * FROM (SELECT id,store,data_day day,source,coalesce(verified_depth,depth) depth,row_number() OVER(PARTITION BY store,data_day ORDER BY observed_at DESC,id DESC) n FROM trending_charts WHERE country=? AND category=? AND collection=? AND data_day IN (?,?,?)) WHERE n=1 ORDER BY store,day',...args);
+ const heads=await list(db,'SELECT * FROM (SELECT id,store,data_day day,source,coalesce(verified_depth,depth) depth,row_number() OVER(PARTITION BY store,data_day ORDER BY COALESCE(source_updated,observed_at) DESC,observed_at DESC,id DESC) n FROM trending_charts WHERE country=? AND category=? AND collection=? AND data_day IN (?,?,?)) WHERE n=1 ORDER BY store,day',...args);
  const latest=heads.filter(h=>h.day===day);
  const refRows=await list(db,'SELECT chart_id,rank,app_id id,title name,publisher,image,released FROM trending_chart_entries WHERE chart_id IN (SELECT value FROM json_each(?)) ORDER BY rank,app_id',JSON.stringify(heads.map(h=>h.id)));
  const ranks=new Map(refRows.map(r=>[r.chart_id+'/'+r.id,r.rank]));
@@ -30,6 +30,7 @@ async function movementBoard(db, country, day, category, collection) {
  }
  const publishers=[...groups.values()].filter(g=>g.apps.length>=2&&g.top).sort((a,b)=>b.top-a.top||b.apps.length-a.apps.length||a.name.localeCompare(b.name));
  return {heads:latest,apps:output.sort((a,b)=>a.rank-b.rank||a.store.localeCompare(b.store)),publishers,
+  dated:output.filter(a=>Number.isFinite(a.age)&&a.age>=0).length,
   rising:output.filter(a=>a.delta>=10||a.week>=20).length,newReleases:output.filter(a=>a.fresh).length,
   compared:output.filter(a=>a.delta!==null).length};
 }

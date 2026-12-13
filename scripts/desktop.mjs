@@ -19,7 +19,7 @@ const address = port => 'http://' + localHost + ':' + port;
 const isMac = native && process.platform === 'darwin';
 
 function show(url) {
-  console.log('TAKI App Intelligence 3.0 · ' + url);
+  console.log('TAKI App Intelligence 3.0.1 · ' + url);
   if (isMac) execFileSync('/usr/bin/open', [url], {timeout: 15000});
 }
 
@@ -29,7 +29,16 @@ async function reopen() {
       const {port, instance} = JSON.parse(readFileSync(sessionFile, 'utf8'));
       if (!Number.isInteger(port) || port<1 || port>65535 || !instance) throw Error();
       const response = await fetch(address(port) + '/local/status', {redirect:'error',signal:AbortSignal.timeout(750)});
-      if (response.ok && (await response.json()).instance === instance) return show(address(port));
+      if (!response.ok) continue;
+      const info=await response.json();
+      if(info.instance===instance){
+        show(address(port));
+        if(isMac&&!info.version){
+          const text='Bản 3.0 đang chạy. Vào AI App Factory → Máy Mac → Dừng máy chủ rồi mở lại bản 3.0.1.';
+          execFileSync('/usr/bin/osascript',['-e','on run argv\ndisplay alert "TAKI App Intelligence" message (item 1 of argv)\nend run',text]);
+        }
+        return;
+      }
     } catch { /* The application might still be starting. */ }
     await delay(200);
   }
@@ -46,7 +55,7 @@ async function route(req, res, env, instance, server, local) {
   if (req.headers.origin && req.headers.origin!==origin) return fail(403);
   if (req.url==='/local/status' && req.method==='GET') {
     res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});
-    return res.end(JSON.stringify({instance}));
+    return res.end(JSON.stringify({instance,version:'3.0.1'}));
   }
   if (req.url==='/local/stop') {
     if (req.method!=='POST' || req.headers.origin!==origin || req.headers['x-taki-action']!=='stop') return fail(403);
@@ -141,7 +150,7 @@ export async function serve(file,env,requested,previous=''){
 if(native) start().catch(error=>{
   console.error(new Date().toISOString(),error);
   if (isMac) {
-    const text='Không thể mở TAKI 3.0. Xem nhật ký trong '+join(data,'localhost.log');
+    const text='Không thể mở TAKI 3.0.1. Xem nhật ký trong '+join(data,'localhost.log');
     execFileSync('/usr/bin/osascript',['-e','on run argv\ndisplay alert "TAKI App Intelligence" message (item 1 of argv)\nend run',text]);
   }
   process.exit(1);

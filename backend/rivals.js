@@ -6,7 +6,7 @@ async function knownRival(db,scope,id,day){
  const args=rivalArgs(scope,id),cutoff=localMidnight(shiftDay(day,1));
  const row=await sql(db,`SELECT e.title,e.publisher,e.image,c.data_day,c.id AS chart_id
  FROM trending_chart_entries e JOIN trending_charts c ON e.chart_id=c.id WHERE c.store=? AND c.country=? AND e.app_id=? AND c.data_day<=?
- ORDER BY c.data_day DESC,c.observed_at DESC,c.id DESC LIMIT 1`,...args,day).first();
+ ORDER BY c.data_day DESC,COALESCE(c.source_updated,c.observed_at) DESC,c.observed_at DESC,c.id DESC LIMIT 1`,...args,day).first();
  if(row)return row;
  const found=await sql(db,'SELECT title FROM found_apps WHERE '+rivalKey+' AND captured<?',...args,cutoff).first();
  if(!found)throw problem(404,'Chưa có bằng chứng cho app ở thị trường và ngày này. Hãy chọn trong bảng hoặc tìm trên cửa hàng.');
@@ -162,7 +162,7 @@ async function rivalReport(db,scope,day,body){
  const [keywords,peerSnap,ranks]=await Promise.all([
   rivalKeywords(db,scope,date,id,peer?.id),
   peer?sql(db,'SELECT profile,observed_at FROM rival_snapshots WHERE '+rivalKey+' AND data_day<=? ORDER BY observed_at DESC,id DESC LIMIT 1',...rivalArgs(scope,peer.id),date).first():null,
-  list(db,`WITH c AS (SELECT *,row_number() OVER(PARTITION BY collection,category ORDER BY observed_at DESC,id DESC) AS n FROM trending_charts WHERE store=? AND country=? AND data_day=?)
+  list(db,`WITH c AS (SELECT *,row_number() OVER(PARTITION BY collection,category ORDER BY COALESCE(source_updated,observed_at) DESC,observed_at DESC,id DESC) AS n FROM trending_charts WHERE store=? AND country=? AND data_day=?)
    SELECT c.id,c.collection,c.category,e.rank FROM c JOIN trending_chart_entries e ON c.id=e.chart_id WHERE n=1 AND e.app_id=? ORDER BY c.category,c.collection`,scope.store,scope.country,date,id)
  ]);
  for(const r of records)r.profile=JSON.parse(r.profile);

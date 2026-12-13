@@ -16,7 +16,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / 'scripts'
 MAC = SCRIPTS / 'mac'
-TITLE = 'TAKI App Intelligence 3.0'
+TITLE = 'TAKI App Intelligence 3.0.1'
 NODE = 'node-v24.24.0-darwin-arm64'
 NODE_SHA256 = 'a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14'
 
@@ -66,8 +66,8 @@ def package(args, work):
     metadata = {
         'CFBundleDisplayName':TITLE,'CFBundleName':TITLE,'CFBundleExecutable':'TAKI',
         'CFBundleIdentifier':'vn.taki.appintelligence.local30','CFBundleIconFile':'TAKI.icns',
-        'CFBundleInfoDictionaryVersion':'6.0','CFBundlePackageType':'APPL','CFBundleShortVersionString':'3.0.0',
-        'CFBundleVersion':'30','LSMinimumSystemVersion':'13.5','LSUIElement':True,
+        'CFBundleInfoDictionaryVersion':'6.0','CFBundlePackageType':'APPL','CFBundleShortVersionString':'3.0.1',
+        'CFBundleVersion':'301','LSMinimumSystemVersion':'13.5','LSUIElement':True,
         'LSArchitecturePriority':['arm64'],'CFBundleDevelopmentRegion':'vi','NSHighResolutionCapable':True
     }
     (contents / 'Info.plist').write_bytes(plistlib.dumps(metadata))

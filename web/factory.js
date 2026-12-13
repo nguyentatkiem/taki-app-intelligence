@@ -20,7 +20,7 @@ async function factoryLoad(){
  const identity=[state.country,state.category,state.collection,state.day].join('/');
  const b=await call('factory');
  if(fx.scope!==identity){
-  Object.assign(fx,{scope:identity,topic:'',app:'',rate:null,report:null,repos:null,filter:'all',rows:30,term:'',project:null});
+  Object.assign(fx,{scope:identity,topic:'',app:'',rate:null,draft:null,report:null,repos:null,filter:'all',mode:'all',rows:30,term:'',project:null});
  }
  if(!b.local&&fx.tab==='local')fx.tab='ceo';
  if(!b.ideas.some(x=>x.key===fx.topic))fx.topic=b.ideas[0]?.key||'';
@@ -97,8 +97,8 @@ function fxRadar(b){
   delta(a.delta),delta(a.week),fxBtn('Hồ sơ','peer',a.store+'|'+a.id,'link')+fxBtn('Ước tính','estimate',a.store+'|'+a.id,'link')]));
  const reviews=b.reviews;
  return `<div class="fxRow fxBetween">${fxScope()}<form id="fxFind" class="fxRow"><input type="search" name="term" placeholder="Tên app, nhà phát hành" value="${esc(fx.term)}"><button class="btn">Tìm</button></form></div>
- <div class="fxRow">${[['all','Tất cả · '+r.apps.length],['fresh','Ra mắt 30 ngày · '+r.newReleases],['rise','Tăng nhanh · '+r.rising],['enter','Mới vào bảng']].map(([k,v])=>fxBtn(v,'filter',k,k===fx.filter?'blue':'')).join('')}</div>
- ${panel('Thứ hạng theo ứng dụng','<p>'+r.compared+' hồ sơ so được với hôm trước. Tăng nhanh khi tăng ít nhất 10 bậc sau một ngày hoặc 20 bậc sau 7 ngày. Ngày ra mắt căn cứ theo dữ liệu của kho.</p>'+body+(rows.length>fx.rows?fxBtn('Xem thêm','more'):'')+r.heads.map(h=>'<small>'+esc(storeNames[h.store]+' · '+h.source+' · '+h.id)+'</small>').join(''))}
+ <div class="fxRow">${[['all','Tất cả · '+r.apps.length],['fresh','Ra mắt 30 ngày · '+(r.dated?r.newReleases:'—')],['rise','Tăng nhanh · '+(r.apps.some(a=>a.delta!=null||a.week!=null)?r.rising:'—')],['enter','Mới vào bảng']].map(([k,v])=>fxBtn(v,'filter',k,k===fx.filter?'blue':'')).join('')}</div>
+ ${panel('Thứ hạng theo ứng dụng','<p>'+r.dated+'/'+r.apps.length+' hồ sơ có ngày phát hành. '+r.compared+' hồ sơ so được với hôm trước. Tăng nhanh khi tăng ít nhất 10 bậc sau một ngày hoặc 20 bậc sau 7 ngày. Ngày ra mắt căn cứ theo dữ liệu của kho.</p>'+(fx.filter==='fresh'&&!r.dated?msg('Nguồn chưa cung cấp ngày phát hành trong mẫu này.'):fx.filter==='rise'&&!r.apps.some(a=>a.delta!=null||a.week!=null)?msg('Chưa có mốc cùng nguồn để tính biến động.'):body)+(rows.length>fx.rows?fxBtn('Xem thêm','more'):'')+r.heads.map(h=>'<small>'+esc(storeNames[h.store]+' · '+h.source+' · '+h.id)+'</small>').join(''))}
  ${panel('Nhà phát hành có nhiều ứng dụng',table(['Tên','Kho','Trong Top 50','Ứng dụng chung bảng'],r.publishers.map(g=>[esc(g.name),storeNames[g.store],g.top,g.apps.map(a=>fxPublic(a.url,'#'+a.rank+' '+a.name)).join('<br>')])))}
  ${panel('Nhu cầu từ nhận xét','<p>'+reviews.sampled+'/'+reviews.available+' hồ sơ có mẫu. Trong '+number(reviews.total)+' nhận xét có ngày hợp lệ, '+number(reviews.low)+' nhận xét ở mức 1–2 sao.</p>'+
  table(['Vấn đề','Lượt','App','Nhà phát hành','Dẫn chứng'],reviews.topics.map(t=>[esc(t.label),t.count,t.apps,t.publishers,'<details><summary>Xem phản ánh</summary>'+t.examples.map(e=>'<p>'+esc(e.text)+'</p>'+fxPublic(e.url,e.title+' · '+e.stars+' sao')).join('')+'</details>'])),fxBtn('Duyệt nhận xét','reviews','','soft'))}`;
@@ -119,7 +119,7 @@ function fxProjection(r){
   }
  }
  const observed=table(['Kỳ','Chỉ số','Giá trị','Phương pháp','Nguồn'],r.providers.map(p=>[p.period,p.metric==='downloads'?'Lượt tải':'Doanh thu '+esc(p.currency),fxMeasure(p.point)+'<small>'+fxMeasure(p.low)+' – '+fxMeasure(p.high)+'</small>',esc(p.method),fxPublic(p.source_url,p.provider)]));
- return panel(r.title+' · '+storeNames[r.scope.store]+' · '+r.scope.country,
+ return panel(r.title+' · '+storeNames[r.scope.store]+' · '+r.scope.country+' · '+collections[r.scope.collection][0]+' · '+categoryMap[r.scope.category][0],
  `<p>${dayText(r.from)} – ${dayText(r.day)} · Có hạng trong ${r.days}/30 ngày · Mốc cuối #${r.latest.rank} · ${esc(r.source)}</p>`+
  (rows.length?table(['Chỉ số','Thời gian','Trung vị','Khoảng mẫu','Khoảng tin cậy ≥ 95%','Mốc'],rows):msg('Chưa có mốc tương ứng. Nhập báo cáo tại App của tôi hoặc thêm app tham chiếu.'))+
  '<details><summary>Giả định của mô hình</summary><p>Với từng mốc, lấy số liệu ngày nhân (hạng tham chiếu / hạng mục tiêu) lũy thừa '+r.exponent+'. Quy đổi tháng dùng trung bình các ngày có hạng nhân 30. Khoảng tin cậy tính cho trung vị bằng kiểm định dấu nhị thức khi có ít nhất sáu app độc lập và đại diện. Sai lệch chọn mẫu và sai số mô hình có thể lớn hơn khoảng này.</p></details>'+
@@ -129,7 +129,7 @@ function fxProjection(r){
 function fxForecast(b){
  const entries=b.radar.apps.map(a=>[a.store+'|'+a.id,fxLabel(a)+' · '+a.name]);
  const controls=fxScope()+select('fxApp','Ứng dụng cần ước tính',entries,fx.app);
- const draft=fx.draft?.target===fx.app?fx.draft:{};
+ const draft=fx.draft?.target===fx.app&&fx.draft?.scope===fx.scope?fx.draft:{};
  const form=`<form id="fxForecast" class="fxForm">
  <div class="fxRow"><label>Tiền tệ<input required name="currency" maxlength="3" pattern="[a-zA-Z]{3}" value="${esc(draft.currency||'VND')}"></label>
  <label>Hệ số hạng<input required name="exponent" type="number" min="0.1" max="2" step="0.05" value="${esc(draft.exponent||1)}"></label></div>
@@ -254,7 +254,13 @@ document.addEventListener('click',event=>{
   if(['admin','owned'].includes(a))return navigate({page:a,day:'',app:''});
   if(a==='reviews')return navigate({page:'reviewaudit',day:b.day});
   if(a==='estimate'){fx.app=value;fx.tab='forecast';fx.rate=null;}
-  if(a==='savedRate'){fx.rate=await call('factory-estimate',{id:value});}
+  if(a==='savedRate'){
+   const saved=await call('factory-estimate',{id:value});
+   const target=saved.scope.store+'|'+saved.appId;
+   const compatible=saved.scope.collection===state.collection&&saved.scope.category===state.category&&b.day===saved.day;
+   if(compatible&&b.radar.apps.some(app=>app.store+'|'+app.id===target))fx.app=target;
+   fx.rate=saved;
+  }
   if(a==='rateFile')return fxBlob(new Blob([JSON.stringify(fx.rate,null,2)],{type:'application/json'}),'TAKI_'+fx.rate.appId+'_'+fx.rate.day+'.json');
   if(a==='repos'||a==='build'){
    if(a==='build'&&fx.tab==='archive'&&fx.report.day!==b.day){
@@ -286,10 +292,10 @@ document.addEventListener('click',event=>{
    return fxBlob(new Blob([JSON.stringify(rows)],{type:'application/json'}),'TAKI_bang_'+b.day+'.json');
   }
   if(a==='stop'){
-   if(!confirm('Dừng máy chủ trên máy này? Có thể mở lại từ ứng dụng TAKI 3.0.'))return;
+   if(!confirm('Dừng máy chủ trên máy này? Có thể mở lại từ ứng dụng TAKI 3.0.1.'))return;
    const response=await fetch('/local/stop',{method:'POST',headers:{'X-TAKI-Action':'stop'}});
    if(!response.ok)throw Error('Chưa xác nhận dừng máy chủ.');
-   document.body.innerHTML='<main><h1>Đã dừng TAKI 3.0</h1><p>Đóng thẻ này và mở lại ứng dụng khi cần.</p></main>';return;
+   document.body.innerHTML='<main><h1>Đã dừng TAKI 3.0.1</h1><p>Đóng thẻ này và mở lại ứng dụng khi cần.</p></main>';return;
   }
   render();
   if(['tab','estimate','savedRate','report'].includes(a))window.scrollTo(0,0);
@@ -339,7 +345,7 @@ document.addEventListener('submit',event=>{
     if([rank,downloads,revenue].some(x=>x&&!Number.isFinite(Number(x))))throw Error('Giá trị không hợp lệ ở dòng '+(n+1)+'.');
     return {appId:id,rank:Number(rank),downloads:downloads?Number(downloads):null,revenue:revenue?Number(revenue):null};
    }):[];
-   fx.draft={...values,target:fx.app};
+   fx.draft={...values,target:fx.app,scope:fx.scope};
    fx.rate=await call('factory-forecast',{...values,day:b.day,store,appId,exponent:Number(values.exponent),anchors,save:event.submitter?.value==='save'},true);
    if(fx.rate.id){await load();toast('Đã lưu kịch bản.');return;}
   }

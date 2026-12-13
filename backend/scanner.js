@@ -17,7 +17,7 @@ const scanGuide=[
 async function scanHeads(db,date){
  return list(db,`SELECT id,store,country,source,data_day,observed_at,source_updated,depth FROM
   (SELECT id,store,country,source,data_day,observed_at,source_updated,coalesce(verified_depth,depth) depth,
-    row_number() OVER (PARTITION BY store,country,data_day ORDER BY observed_at DESC,id DESC) AS n
+    row_number() OVER (PARTITION BY store,country,data_day ORDER BY COALESCE(source_updated,observed_at) DESC,observed_at DESC,id DESC) AS n
    FROM trending_charts WHERE data_day IN (?,?,?) AND collection='top_free' AND category='all')
   WHERE n=1 ORDER BY data_day DESC,store,country`,date,previousDay(date),shiftDay(date,-7));
 }

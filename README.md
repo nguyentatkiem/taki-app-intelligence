@@ -1,6 +1,10 @@
-# TAKI App Intelligence 3.0
+# TAKI App Intelligence 3.0.1
 
 Ứng dụng tiếng Việt giúp đội sản phẩm chọn ngách từ bảng xếp hạng App Store và Google Play, xem đối thủ, thử chi phí và giao đặc tả cho người lập trình.
+
+## V3.0.1 · Độ chính xác dữ liệu
+
+Khi chuyển bản, chọn **Máy Mac → Dừng máy chủ** trên bản cũ, rồi mở TAKI App Intelligence 3.0.1. Hồ sơ SQLite vẫn nằm trong thư mục 3.0. Bản vá kiểm tra mã từng bảng khi đồng bộ, ưu tiên thời gian do kho công bố khi có nhiều lượt cùng ngày và loại mốc quan sát phát sinh sau ngày đã chọn. Từ khóa và nhận xét tra cứu theo mẫu gần nhất đến cuối ngày Việt Nam. Bảng quốc tế lọc đúng ngày chỉ định. Số liệu ra mắt hiển thị kèm số hồ sơ có ngày phát hành. Nếu ý tưởng chưa có phiếu MVP, cần chọn rõ phiếu trước khi bắt đầu thử nghiệm.
 
 ## V3.0 · AI App Factory
 

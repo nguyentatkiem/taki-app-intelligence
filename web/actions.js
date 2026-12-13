@@ -1,7 +1,7 @@
 function keywords(){
  const scan=detail.search,app=activeApp(),rank=scan?.rows.find(a=>a.id===app?.id)?.rank;
- const search=`<form id="keywordForm" class="toolbar"><input type="search" required maxlength="120" name="term" aria-label="Từ khóa" placeholder="Ví dụ: game offline" value="${esc(keyword)}"><button class="btn blue">Quét từ khóa</button></form><div class="choices">${data.keywords.map(k=>button(k.term,'keyword',k.term,k.term===keyword?'soft':'')).join('')}</div>`;
- return panel('Kiểm tra vị trí tìm kiếm',search,app?appSelector():'')+(scan?panel('Kết quả cho “'+scan.term+'”',`<p>${esc(app?.name||'Ứng dụng mục tiêu')} · ${rank?'Hạng #'+rank:'Chưa thấy trong '+scan.rows.length+' kết quả'}</p><small>Vị trí quan sát trên nguồn tìm kiếm · ${localized(scan.observed_at)} · Chưa xác định vị trí quảng cáo.</small>`+table(['Vị trí','Ứng dụng','Mã'],scan.rows.map(a=>['#'+a.rank,esc(a.name),esc(a.id)]))):msg('Nhập từ khóa để lưu kết quả theo thị trường.'));
+ const search=`<form id="keywordForm" class="toolbar"><input type="search" required maxlength="120" name="term" aria-label="Từ khóa" placeholder="Ví dụ: game offline" value="${esc(keyword)}"><button class="btn blue">${state.day&&state.day!==isoDay()?'Tra lịch sử':'Quét từ khóa'}</button></form><div class="choices">${data.keywords.map(k=>button(k.term,'keyword',k.term,k.term===keyword?'soft':'')).join('')}</div>`;
+ return panel('Kiểm tra vị trí tìm kiếm',search,app?appSelector():'')+(scan?panel('Kết quả cho “'+scan.term+'”',`<p>${esc(app?.name||'Ứng dụng mục tiêu')} · ${rank?'Hạng #'+rank:'Chưa thấy trong '+scan.rows.length+' kết quả'}</p><small>Vị trí quan sát trên nguồn tìm kiếm · ${localized(scan.observed_at)} · Chưa xác định vị trí quảng cáo.</small>`+table(['Vị trí','Ứng dụng','Mã'],scan.rows.map(a=>['#'+a.rank,esc(a.name),esc(a.id)]))):msg(state.day&&state.day!==isoDay()?'Chưa có kết quả đến hết ngày đã chọn.':'Nhập từ khóa để lưu kết quả theo thị trường.'));
 }
 function reviews(){
  const a=activeApp();if(!a)return noData();const scan=detail.review;
@@ -12,6 +12,7 @@ function reviews(){
  body=`<p><b>${scan.rows.length} nhận xét</b> · ${scan.rows[0]?.via==='apple_file'?'Tệp RSS Apple · ':''}Lấy lúc ${localized(scan.observed_at)} · ${low.length} nhận xét 1–2 sao.</p>`+
  (low.length?table(['Chủ đề do mô hình phân loại','Số nhận xét 1–2 sao','Tỷ lệ trong mẫu thấp sao'],[...counts].sort((a,b)=>b[1]-a[1]).map(([topic,n])=>[esc(topic),n,Math.round(100*n/low.length)+'%'])):'')+scan.rows.map(r=>`<article class="review"><small>${'★'.repeat(r.stars)} · ${esc(r.topic)} · ${localized(r.at)}</small><p>${esc(r.text)}</p></article>`).join('');
  }
+ if(state.day&&state.day!==isoDay())return panel('Đánh giá đến '+dayText(state.day)+' · '+a.name,body,appSelector());
  return panel('Đánh giá · '+a.name,body+appleReviewImport(a),appSelector()+(!a.external&&scan&&reviewDraft(a,scan)?button('Soạn phiếu từ nhận xét','draft',a.id,'soft','Sparkles'):'')+button(scan?'Cập nhật nhận xét':'Lấy nhận xét','reviewScan',a.id,'blue','RefreshCw'));
 }
 function watches(){
@@ -71,6 +72,7 @@ document.addEventListener('click',async event=>{
 });
 document.addEventListener('submit',async event=>{
  event.preventDefault();const f=event.target,body=Object.fromEntries(new FormData(f));
+ if(f.id==='keywordForm'&&state.day&&state.day!==isoDay()){keyword=body.term.trim();await load();return;}
  if(f.id==='keywordForm')await mutate(()=>call('keyword',{term:body.term},true),()=>keyword=body.term.trim());
  if(f.id==='taskForm')await mutate(()=>call('opportunity',{...body,appId:editing.app_id,chartId:editing.chart_id,taskId:editing.id,revision:editing.revision},true),()=>{$('#dialog').close();navigate({page:'opportunities'});toast('Đã lưu hồ sơ trên máy chủ.');});
  if(f.id==='thresholdForm')await mutate(()=>call('watch',{...body,enabled:true,chartId:data.chart?.id},true),()=>$('#dialog').close());
