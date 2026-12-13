@@ -1,4 +1,4 @@
-# TAKI App Intelligence 2.0
+# TAKI App Intelligence 2.1
 
 Ứng dụng tiếng Việt giúp đội sản phẩm chọn ngách từ bảng xếp hạng App Store và Google Play, xem đối thủ, thử chi phí và giao đặc tả cho người lập trình.
 
@@ -13,6 +13,27 @@ npm start
 ```
 
 Mở [ứng dụng cục bộ](http://127.0.0.1:8787/). Dữ liệu thật trên trang riêng tư không đi cùng repo. Dùng **Lấy bảng**, hoặc dùng `npm run collect` để lấy dữ liệu từ mạng. Có thể xem [giao diện mẫu](http://127.0.0.1:8787/demo) khi ngoại tuyến. Dữ liệu mẫu không dùng để kết luận về thị trường hiện tại.
+
+## AI Money Radar · V2.1
+
+Mở **AI Money Radar** hoặc `/#p=money`. Chọn thị trường và ngày quan sát. Mặc định trang hiển thị ngày gần nhất có bảng thương mại cho thị trường đã chọn.
+
+- **Bảng gốc** cho phép lọc Top Paid và Top Grossing theo kho, mục tổng hợp hoặc trò chơi. Bốn phạm vi trên mỗi kho được thu thập hằng ngày tại Việt Nam theo cấu hình ban đầu. Mỗi bảng dùng tối đa 100 vị trí. Muốn lấy thêm nước, mở **Nguồn và cách tính → Mở bảng** rồi dùng chức năng lấy bảng và cấu hình lịch có sẵn.
+- **Top 100 cơ hội** xếp tối đa 100 cặp kho và mã app khớp một MVP. Mỗi hồ sơ có hạng gốc, nguồn, từ đã khớp, điểm thành phần và phạm vi thử. Có thể lọc riêng tiện ích độ khó thấp với tín hiệu trả phí hoặc doanh thu. Các ý tưởng và công sức là giả thuyết sản phẩm.
+- **Hồ sơ kiếm tiền** đọc giá tải, nhãn quảng cáo, mua trong app và dấu hiệu thuê bao của đúng kho, quốc gia và mã. Ngày quan sát của hồ sơ có thể cũ hơn bảng. Dùng nút cập nhật trong ngày hiện tại. Trường chưa quan sát hiển thị “Chưa rõ”. Hạng doanh thu không cho biết số tiền thu được.
+- **Chi phí dự kiến** dùng khoảng 4–8, 9–16 hoặc 17–28 ngày công theo phạm vi MVP một nền tảng. Mặc định 1.000.000 đồng/ngày, có thể chỉnh trong hồ sơ. Khoảng này là giả định để sàng lọc ý tưởng. Khi lập kế hoạch thật hãy tính riêng vận hành, tiếp thị, bản quyền và phân phối.
+- **Danh mục tháng** dùng dữ liệu từ đầu tháng đến ngày đã chọn. Một mã xuất hiện ở nhiều bảng cùng ngày vẫn chỉ có một ngày quan sát. Có thể xem lại tháng cũ bằng cách chọn một ngày của tháng đó. Danh mục gồm tối đa ba thử nghiệm cho các ý tưởng khác nhau. Chế độ quy tắc hoạt động ngay. Khi máy chủ được cấu hình `OPENAI_API_KEY` hoặc `OLLAMA_URL`, nút **Xếp lại bằng AI** dùng mô hình tương ứng để chọn ý tưởng và hướng kiểm chứng trong danh sách có bằng chứng. Dữ liệu nguồn, hạng và dự toán vẫn do hệ thống tính.
+- **Tải báo cáo** xuất ZIP của toàn thị trường theo ngày và mức đơn giá đang dùng. Gồm bản tóm tắt Markdown theo quy tắc, Top 100 CSV, toàn bộ vị trí CSV, danh mục tháng CSV và dữ liệu JSON. Bộ lọc trên màn hình chỉ phục vụ tra cứu. Mã nguồn ZIP có thể xây dựng và kiểm thử độc lập.
+
+### Giao diện lập trình
+
+| Phương thức | Đường dẫn | Dữ liệu |
+|---|---|---|
+| POST | `/api/query` | `{"resource":"money","country":"VN","day":"2026-12-13"}` đọc bảng ngày và danh mục tháng |
+| POST | `/api/money-plan` | `{"country":"VN","day":"2026-12-13","mode":"rules"}` hoặc chế độ `llm` khi đã cấu hình |
+| GET | `/money/VN/2026-12-13.zip?rate=1000000` | ZIP báo cáo theo ngày và đơn giá nhân công bằng VND |
+
+Khi không truyền ngày, Money Radar dùng ngày gần nhất có bảng trả phí hoặc doanh thu cao tại thị trường đó. Không có dữ liệu thì trang hiển thị trạng thái trống. Bộ chạy `scripts/daily.py` đối chiếu mã bảng và độ sâu đã lưu với kết quả quét trong ngày.
 
 ## Cơ hội quốc tế · V2.0
 

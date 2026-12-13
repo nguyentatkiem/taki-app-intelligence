@@ -3,7 +3,7 @@ const pages=[
  ['overview','Tổng quan thị trường','LayoutDashboard'],['charts','Bảng xếp hạng','Trophy'],['trends','Xu hướng','TrendingUp'],
  ['apps','Hồ sơ ứng dụng','AppWindow'],['compare','So sánh đối thủ','Layers2'],['publishers','Nhà phát hành','Building2'],
  ['keywords','Từ khóa ASO','KeyRound'],['reviews','Phân tích đánh giá','MessagesSquare'],['watches','Theo dõi & cảnh báo','Bookmark'],
- ['opportunities','Cơ hội sản phẩm','Lightbulb'],['reports','Bản tin & báo cáo','Newspaper'],['admin','Nguồn & vận hành','Settings2'],['global','Thị trường quốc tế','Globe2'],['assistant','Trợ lý AI','Sparkles'],['discover','Tìm trên cửa hàng','Search'],['hunter','Săn cơ hội','Radar'],['niches','Ngách & ý tưởng','Layers'],['rivals','Hồ sơ đối thủ','ScanSearch'],['builder','AI App Builder','WandSparkles'],['business','Hiệu quả kinh doanh','ChartNoAxesCombined'],['scanner','Cơ hội quốc tế','Globe2']
+ ['opportunities','Cơ hội sản phẩm','Lightbulb'],['reports','Bản tin & báo cáo','Newspaper'],['admin','Nguồn & vận hành','Settings2'],['global','Thị trường quốc tế','Globe2'],['assistant','Trợ lý AI','Sparkles'],['discover','Tìm trên cửa hàng','Search'],['hunter','Săn cơ hội','Radar'],['niches','Ngách & ý tưởng','Layers'],['rivals','Hồ sơ đối thủ','ScanSearch'],['builder','AI App Builder','WandSparkles'],['business','Hiệu quả kinh doanh','ChartNoAxesCombined'],['scanner','Cơ hội quốc tế','Globe2'],['money','AI Money Radar','Radar']
 ];
 const countryNames=Object.fromEntries(Object.entries(regions).map(([id,entry])=>[id,entry[0]])),storeNames={ios:'App Store',android:'Google Play'};
 const $=selector=>document.querySelector(selector);
@@ -57,6 +57,11 @@ async function load(){
  if(key!==scopeSignature){selected=[];publisher='';query='';keyword='';signal='all';discovery=null;thread=[];scopeSignature=key;}
  detail={};data=null;failure='';render();
  try{
+    if(state.page==='money'){
+     const money=await call('money');
+     if(seq!==ticket)return;
+     detail={money};data={dates:money.dates,rows:[],chart:null};moneyStart(money);render();return;
+    }
     if(state.page==='scanner'){
      const scan=await call('scanner',{edition:state.edition||undefined});
      if(seq!==ticket)return;
@@ -120,14 +125,14 @@ async function load(){
  if(seq===ticket){detail=nextDetail;render();}
 }
 function toast(text){$('#toast').textContent=text;$('#toast').classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),3300);}
-function menus(){return [['Thị trường',0,20,19,16,18,15,12,1,2],['Nghiên cứu',17,14,3,4,5,6,7],['Không gian làm việc',13,8,9,10,11]].map(([g,...indices])=>`<div class="navgroup"><small>${g}</small>${indices.map(i=>{const [p,label,ic]=pages[i];return `<button title="${label}" data-act="page" data-arg="${p}" class="nav ${state.page===p?'active':''}">${icon(ic,18)}<span>${label}</span></button>`}).join('')}</div>`).join('')}
+function menus(){return [['Thị trường',0,21,20,19,16,18,15,12,1,2],['Nghiên cứu',17,14,3,4,5,6,7],['Không gian làm việc',13,8,9,10,11]].map(([g,...indices])=>`<div class="navgroup"><small>${g}</small>${indices.map(i=>{const [p,label,ic]=pages[i];return `<button title="${label}" data-act="page" data-arg="${p}" class="nav ${state.page===p?'active':''}">${icon(ic,18)}<span>${label}</span></button>`}).join('')}</div>`).join('')}
 function render(){
  const title=pages.find(p=>p[0]===state.page)[1],chart=data?.chart;
  document.title=title+' · TAKI App Intelligence';
  const dates=[['','Bảng gần nhất'],...(data?.dates||[]).map(x=>[x.day,dayText(x.day)])];
  $('#root').innerHTML=`<div id="shade" data-act="menu"></div><aside><div class="brand"><svg viewBox="0 0 40 37"><path fill="#215cf7" d="M1 4h37l-6 9H2Z"/><path fill="#173fca" d="M16 15h13L17 34H5Z"/></svg><div><strong>TAKI</strong><small>App Intelligence</small></div></div><nav>${menus()}</nav></aside>
  <div class="work"><header class="liveHeader"><div class="row">${button('Menu','menu','','mobile','Menu')}<b>TAKI <span>App Intelligence</span></b><span class="liveBadge"><i></i>Dữ liệu thực</span></div><div class="row"><a href="/demo" class="sampleLink">Bản mẫu</a>${button('Trợ lý AI','page','assistant','blue aiBtn','Sparkles')}</div></header>
- <main>${state.page==="scanner"?scHeader(dates):state.page==="business"?biHeader(dates):state.page==="builder"?builderHeader(dates):state.page==="niches"?nicheHeader(dates):`<div class="liveHead"><div><h1>${title}</h1><span class="statusMsg">${esc(storeNames[state.store]+' · '+countryNames[state.country])} · ${chart?collections[state.collection][0]+' · '+categoryMap[state.category][0]+' · '+dayText(chart.data_day):'Chờ bảng xếp hạng'}</span></div><div class="filters">${select('store','Cửa hàng',Object.entries(storeNames),state.store)}${select('country','Quốc gia',Object.entries(countryNames),state.country)}${select('day','Ngày dữ liệu',dates,state.day)}</div></div>
+ <main>${state.page==="money"?moneyHeader(dates):state.page==="scanner"?scHeader(dates):state.page==="business"?biHeader(dates):state.page==="builder"?builderHeader(dates):state.page==="niches"?nicheHeader(dates):`<div class="liveHead"><div><h1>${title}</h1><span class="statusMsg">${esc(storeNames[state.store]+' · '+countryNames[state.country])} · ${chart?collections[state.collection][0]+' · '+categoryMap[state.category][0]+' · '+dayText(chart.data_day):'Chờ bảng xếp hạng'}</span></div><div class="filters">${select('store','Cửa hàng',Object.entries(storeNames),state.store)}${select('country','Quốc gia',Object.entries(countryNames),state.country)}${select('day','Ngày dữ liệu',dates,state.day)}</div></div>
  ${scopeToolbar(chart)}${chart?.ingestion==='apple_file'?'<div class="note gap">Bảng nhập từ tệp Apple RSS · Nguồn cập nhật '+localized(chart.source_updated)+'</div>':''}`}<div class="livePage" id="view">${failure?`<div role="alert" class="diag">${esc(failure)} ${button('Tải lại','reload','','link')}</div>`:''}${data?content():failure?'':msg('Đang kết nối cơ sở dữ liệu…')}</div><footer><span>TAKI App Intelligence · Giờ Việt Nam</span><a href="/source.zip" download>Tải mã nguồn ZIP</a><span>${chart?esc(chart.source)+(chart.ingestion==='apple_file'?' · Tệp RSS Apple':'')+' · '+localized(chart.observed_at):''}</span></footer></main></div>`;
  if(pending)$('#view').setAttribute('aria-busy','true');
 }

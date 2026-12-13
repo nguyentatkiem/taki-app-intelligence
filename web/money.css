@@ -1,0 +1,8 @@
+.mrApp .mrRow{grid-template-columns:25px minmax(0,1fr) auto}
+.mrBudget{display:grid;gap:8px;border-top:1px solid #cad8ee;padding:14px 0 0;margin-top:14px}
+.mrBudget p,.mrPick p{margin:3px 0 8px}.mrBudget label{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}
+.mrBudget input{width:138px;border:1px solid #b9c8dc;background:white;border-radius:6px;padding:7px;color:#183051}
+.mrBudget>strong{font-size:19px;color:#174e98}.mrPick{padding:18px 0;border-top:1px solid #dce4ee}
+.mrPick h3{margin:6px 0;color:#153760}.mrPick small,.mrBudget small{color:#536780}
+.mrApp .scSideHead{position:static}.mrApp details{overflow-wrap:anywhere}
+@media(max-width:650px){.mrApp .scFacts{grid-template-columns:repeat(2,minmax(0,1fr))}.mrApp .scFilters input{width:100%}}

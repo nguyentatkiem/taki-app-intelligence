@@ -49,6 +49,24 @@ def verify_scanner(post, day):
     return {'error': 'Scanner readback failed ('+str(error)+')'}
 
 
+def verify_money(post, day, receipts):
+    try:
+        board = post('query', {'resource': 'money', 'country': 'VN', 'day': day})
+        charts = {c['id']: c for c in board['charts']}
+        expected = [r for r in receipts if r.get('ok') and r.get('country') == 'VN'
+                    and r['collection'] in ('top_paid', 'top_grossing') and r['category'] in ('all', 'games')]
+        if (board['day'] != day or board['country'] != 'VN'
+                or any(charts[r['id']]['used'] != min(100, r['count']) for r in expected)
+                or len(set(board['top'])) != min(100, board['counts']['eligible'])
+                or len(board['records']) != board['counts']['apps']):
+            raise ValueError('Money Radar readback mismatch')
+        return {'day': day, 'charts': len(charts), 'positions': board['counts']['positions'],
+                'shortlist': len(board['top']), 'monthDays': len(board['monthDays']),
+                'portfolio': [board['catalog'][k]['name'] for k in board['portfolio']]}
+    except (OSError, ValueError, TypeError, KeyError):
+        return {'error': 'Could not verify the VN Money Radar'}
+
+
 def run(origin, access):
     site = urlsplit(origin)
     if site.scheme != 'https' or not site.hostname or site.username or site.password or site.path not in ('', '/'):
@@ -160,11 +178,12 @@ def run(origin, access):
     except (OSError,ValueError,KeyError,TypeError):
         competitors['errors'].append({'reason':'Could not verify listing follow-up plan'})
     scanner=verify_scanner(post,plan['day'])
-    result={'scanner':scanner,'competitors':competitors,'ideas':ideas,'digests':digests,'total':len(todo),'successful':sum(1 for r in results if r.get('ok')),
+    money=verify_money(post,plan['day'],results)
+    result={'money':money,'scanner':scanner,'competitors':competitors,'ideas':ideas,'digests':digests,'total':len(todo),'successful':sum(1 for r in results if r.get('ok')),
             'positions':sum(r.get('count',0) for r in results if r.get('ok')),
             'incomplete':[r for r in results if not r.get('ok')]}
     print(json.dumps(result,ensure_ascii=False))
-    return 0 if len(results)==len(todo) and not result['incomplete'] and not (ideas or {}).get('error') and not competitors['errors'] and not scanner.get('error') else 1
+    return 0 if len(results)==len(todo) and not result['incomplete'] and not (ideas or {}).get('error') and not competitors['errors'] and not scanner.get('error') and not money.get('error') else 1
 
 
 if __name__=='__main__':

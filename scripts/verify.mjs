@@ -433,3 +433,4 @@ assert.equal(download19.status,200);assert.equal(download19.headers.get('Content
 assert.equal((await worker.fetch(new Request('https://app.example/business/MY/'+dayAgo(9)+'.zip'),env)).status,404);
 console.log('Passed business ranking, trend thresholds, partial charts, Wilson estimates, scenarios, payback, isolated history and export.');
 await import('./verify-scanner.mjs');
+await import('./verify-money.mjs');
