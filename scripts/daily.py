@@ -184,11 +184,30 @@ def run(origin, access):
         validation=refresh_validation(post,plan['day'])
     except (OSError,KeyError,ValueError,TypeError):
         validation={'error':'Could not verify the validation board'}
-    result={'validation':validation,'money':money,'scanner':scanner,'competitors':competitors,'ideas':ideas,'digests':digests,'total':len(todo),'successful':sum(1 for r in results if r.get('ok')),
+    from aso_daily import refresh_aso
+    from studio_daily import refresh_studios
+    from visibility_daily import refresh_visibility
+    from owned_reports import run_configured
+    def check_upgrade(task):
+        try:
+            return task()
+        except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
+            return {'error': type(exc).__name__}
+    def owned_summary():
+        reports = run_configured(origin, access)
+        return {'reports': reports, 'errors': [r for r in reports if r.get('status') == 'error']}
+    upgrades = {
+        'aso': check_upgrade(lambda: refresh_aso(post, plan['day'])),
+        'studios': check_upgrade(lambda: refresh_studios(post)),
+        'visibility': check_upgrade(lambda: refresh_visibility(post, plan['day'])),
+        'owned': check_upgrade(owned_summary)
+    }
+    upgrades_ok = all(not (entry.get('error') or entry.get('errors')) for entry in upgrades.values())
+    result={'upgrades':upgrades,'validation':validation,'money':money,'scanner':scanner,'competitors':competitors,'ideas':ideas,'digests':digests,'total':len(todo),'successful':sum(1 for r in results if r.get('ok')),
             'positions':sum(r.get('count',0) for r in results if r.get('ok')),
             'incomplete':[r for r in results if not r.get('ok')]}
     print(json.dumps(result,ensure_ascii=False))
-    return 0 if len(results)==len(todo) and not result['incomplete'] and not (ideas or {}).get('error') and not competitors['errors'] and not scanner.get('error') and not money.get('error') and not validation.get('error') and not validation.get('verificationFailed') else 1
+    return 0 if upgrades_ok and len(results)==len(todo) and not result['incomplete'] and not (ideas or {}).get('error') and not competitors['errors'] and not scanner.get('error') and not money.get('error') and not validation.get('error') and not validation.get('verificationFailed') else 1
 
 
 if __name__=='__main__':

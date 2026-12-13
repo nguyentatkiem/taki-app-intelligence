@@ -28,10 +28,10 @@ async function rivalPlan(db){
  ORDER BY w.changed_at,w.store,w.app_id`,day);
  return {day,items};
 }
-async function captureListing(db,scope,body,day){
+async function captureListing(db,scope,body,day,explicitlyTracked=false){
  const id=validId(scope.store,body.appId),date=observedDay(now());
  if(day&&day!==date)throw problem(409,'Chỉ cập nhật hồ sơ cho ngày hiện tại.');
- await knownRival(db,scope,id,date);
+ if(!explicitlyTracked)await knownRival(db,scope,id,date);
  const args=rivalArgs(scope,id);
  const last=await sql(db,'SELECT id,observed_at,origin FROM rival_snapshots WHERE '+rivalKey+' AND data_day=? ORDER BY observed_at DESC LIMIT 1',...args,date).first();
  if(last&&Date.now()-Date.parse(last.observed_at)<6*3600e3)return {id:last.id,cached:true,appId:id,day:date,origin:last.origin};

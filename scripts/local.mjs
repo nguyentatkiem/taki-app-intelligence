@@ -73,6 +73,20 @@ export function openDatabase(file) {
     try { sqlite.exec(readFileSync(new URL('../drizzle/0009_validation.sql',import.meta.url),'utf8')); sqlite.exec('COMMIT'); }
     catch(error) { sqlite.exec('ROLLBACK'); throw error; }
   }
+  const addedMigrations = [
+    ['0010_aso','aso_campaigns'], ['0011_studio','studio_follows'],
+    ['0012_market_evidence','market_assets'], ['0013_owned','owned_report_partitions'],
+    ['0014_visibility','visibility_monitors']
+  ];
+  for (const [migration, table] of addedMigrations) {
+    if(sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table))continue;
+    sqlite.exec('BEGIN IMMEDIATE');
+    try {
+      if(!sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(table))
+        sqlite.exec(readFileSync(new URL('../drizzle/'+migration+'.sql',import.meta.url),'utf8'));
+      sqlite.exec('COMMIT');
+    } catch(error){sqlite.exec('ROLLBACK');throw error;}
+  }
   function bind(statement,params) {
     return {bind:(...values)=>bind(statement,values),first:async()=>sqlite.prepare(statement).get(...params)||null,
       all:async()=>({results:sqlite.prepare(statement).all(...params)}),
@@ -89,6 +103,9 @@ if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1]))
   const {default:worker}=await import('../dist/server/index.js');
   mkdirSync('data',{recursive:true});
   const env={DB:openDatabase(process.env.TAKI_DB||'data/taki.sqlite'),OPENAI_API_KEY:process.env.OPENAI_API_KEY,OPENAI_MODEL:process.env.OPENAI_MODEL,OLLAMA_URL:process.env.OLLAMA_URL,OLLAMA_MODEL:process.env.OLLAMA_MODEL};
+  for(const name of ['PEEKLY_API_KEY','ASOLYTICS_PUBLIC_API_TOKEN','SERPAPI_KEY','TAKI_VISIBILITY_DAILY_CALLS','TAKI_TELEGRAM_TOKEN','TAKI_TELEGRAM_CHAT_ID','TAKI_SLACK_WEBHOOK','TAKI_DISCORD_WEBHOOK']){
+    if(process.env[name])env[name]=process.env[name];
+  }
   if(process.argv.includes('--collect')){
     const response=await worker.fetch(new Request('http://localhost/api/daily',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}),env);
     const data=await response.json();console.log(JSON.stringify(data));process.exitCode=data.ok?0:1;

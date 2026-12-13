@@ -435,3 +435,9 @@ console.log('Passed business ranking, trend thresholds, partial charts, Wilson e
 await import('./verify-scanner.mjs');
 await import('./verify-money.mjs');
 await import('./verify-validation.mjs');
+await import('./verify-aso.mjs');
+await import('./verify-studio.mjs');
+await import('./verify-market-evidence.mjs');
+await import('./verify-owned.mjs');
+await import('./verify-visibility.mjs');
+await import('./verify-mcp.mjs');

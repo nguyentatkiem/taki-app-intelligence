@@ -1,4 +1,4 @@
-# TAKI App Intelligence 2.2
+# TAKI App Intelligence 2.3
 
 Ứng dụng tiếng Việt giúp đội sản phẩm chọn ngách từ bảng xếp hạng App Store và Google Play, xem đối thủ, thử chi phí và giao đặc tả cho người lập trình.
 
@@ -13,6 +13,25 @@ npm start
 ```
 
 Mở [ứng dụng cục bộ](http://127.0.0.1:8787/). Dữ liệu thật trên trang riêng tư không đi cùng repo. Dùng **Lấy bảng**, hoặc dùng `npm run collect` để lấy dữ liệu từ mạng. Có thể xem [giao diện mẫu](http://127.0.0.1:8787/demo) khi ngoại tuyến. Dữ liệu mẫu không dùng để kết luận về thị trường hiện tại.
+
+## Theo dõi chuyên sâu · V2.3
+
+Mở nhóm **Theo dõi chuyên sâu** trong thanh điều hướng. Năm màn hình dùng chung cơ sở dữ liệu với bảng xếp hạng. Hệ thống bắt đầu ghi mốc mới khi có cấu hình theo dõi. Các truy vấn đã lưu đúng kho, thị trường và từ khóa có thể được dùng lại.
+
+| Màn hình | Cách dùng | Cách đọc kết quả |
+| --- | --- | --- |
+| Chiến dịch từ khóa · `/#p=aso` | Chọn kho, mã app, tối đa 8 đối thủ, 8 thị trường và 40 từ khóa. Bật theo lịch hoặc quét một từ ngay trên màn hình. | Xem lịch sử 7/30/90 ngày, đối thủ vừa vượt hạng, từ khóa nên thử và điểm ước tính. Cửa sổ 7/14/28 ngày so hạng trước và sau lần đầu ghi nhận thay đổi trang. Số ngày có mẫu xuất hiện cạnh kết quả. |
+| Theo dõi studio · `/#p=studio` | Tra mã app để nhận diện nhà phát hành, xem danh sách app cửa hàng gợi ý và chọn theo dõi. | Lượt đầu tạo danh mục gốc. Từ lượt sau, xem app mới xuất hiện trong danh mục và ngày phát hành nếu nguồn xác nhận. Phạm vi danh mục do cửa hàng trả quyết định độ phủ. |
+| Quảng cáo & doanh thu · `/#p=competitive` | Chọn kho, nước và mã app. Nhập bằng chứng quảng cáo, các bước ở lần mở đầu hoặc màn hình bán gói. Có thể lấy quảng cáo/paywall qua Peekly và ước tính tháng qua Asolytics. | Mỗi mục lưu nguồn và mốc quan sát. Bảng theo tháng phân biệt giá trị 0, giá trị thiếu và khoảng ước tính, giữ đồng tiền cùng phương pháp của nguồn. |
+| App của tôi · `/#p=owned` | Nhập báo cáo Apple Summary Sales Daily hoặc Google Play Installs by Country. Bộ thu có thể tự tải bằng tài khoản nhà phát hành. | Đối chiếu chỉ số thực với hạng cùng kho, ngày và nước. Nhập lại bản đầy đủ của một kỳ cập nhật kỳ đó. Xem [hướng dẫn báo cáo nhà phát hành](scripts/owned-reports.md). |
+| Hiện diện trên AI · `/#p=visibility` | Lưu thương hiệu, tên gọi khác, câu hỏi, ngôn ngữ và thị trường. Nhập JSON từ SerpApi hoặc bật theo dõi Google AI Mode. | Đọc mẫu câu trả lời, đoạn nhắc app và nguồn trích dẫn. Tỷ lệ tính trên các câu trả lời có nội dung trong kỳ. |
+
+### Vận hành và kết nối
+
+- Lịch thu thập gọi `scripts/daily.py`. Chiến dịch ASO dùng chung kết quả cùng kho, nước, từ khóa và ngày. Theo dõi studio lấy danh mục dù app chưa vào Top. Để bật gửi tin, cấu hình bí mật ở máy chủ rồi chọn kênh cho từng studio. Telegram dùng `TAKI_TELEGRAM_TOKEN` và `TAKI_TELEGRAM_CHAT_ID`, Slack dùng `TAKI_SLACK_WEBHOOK`, Discord dùng `TAKI_DISCORD_WEBHOOK`.
+- Peekly dùng `PEEKLY_API_KEY`, Asolytics dùng `ASOLYTICS_PUBLIC_API_TOKEN` ở máy chủ. Người dùng chọn thao tác đồng bộ cụ thể trước khi gọi hai dịch vụ. Chuỗi onboarding được nhập từ bằng chứng quan sát hoặc bản xuất. [Peekly](https://peekly.app/mcp/api) · [Asolytics](https://github.com/Asolytics-Pro/asolytics-app-store-optimization-api)
+- Google AI Mode dùng `SERPAPI_KEY` cùng hạn mức `TAKI_VISIBILITY_DAILY_CALLS` và trạng thái cho phép thu thập trên từng câu hỏi. Mặc định hạn mức là 0. [SerpApi](https://serpapi.com/google-ai-mode-api)
+- Agent ngoài kết nối endpoint MCP riêng tư `/mcp`. Bốn công cụ chỉ đọc gồm `chart_leaders`, `app_rank_history`, `keyword_positions` và `idea_evidence`. Ví dụ hỏi “Top 10 ứng dụng Google Play miễn phí ở Việt Nam theo lần ghi gần nhất là gì?” để gọi `chart_leaders` với `{"store":"android","country":"VN","limit":10}`. Bản chạy cục bộ lắng nghe trên loopback, bản triển khai riêng tư xác thực người gọi tại cổng Site.
 
 ## Kiểm chứng nhu cầu · V2.2
 
