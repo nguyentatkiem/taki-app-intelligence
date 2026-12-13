@@ -1,0 +1,16 @@
+{
+  "name": "taki-app-intelligence",
+  "private": true,
+  "version": "1.9.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "python3 scripts/build.py",
+    "start": "node scripts/local.mjs",
+    "collect": "node scripts/local.mjs --collect",
+    "test": "node scripts/verify.mjs",
+    "dev": "node scripts/local.mjs"
+  }
+}

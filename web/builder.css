@@ -1,0 +1,61 @@
+
+.bdStage,.bdBar,.bdCluster,.bdMiniTitle,.bdLine,.bdWeight,.bdHero,.bdRef,.bdFlags label,.bdHero span{display:flex;gap:10px;align-items:center}
+.bdBar,.bdHero,.bdLine{justify-content:space-between}
+.bdStage{margin:4px 0 16px;gap:0;background:white;border:1px solid #dce5f4;border-radius:13px;padding:6px}
+.bdStage button{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:9px;font-size:.93rem;font-weight:650;color:#475d7c;padding:9px 6px}
+.bdStage button span{display:grid;place-items:center;width:25px;height:25px;font-size:.86rem;background:#edf2f8;border-radius:50%;color:#465a78}
+.bdStage button[aria-current=step]{background:#edf3ff;color:#144cd3}.bdStage button[aria-current=step] span{background:#205aec;color:#fff}
+.bdStage button.bdDone span{background:#e1f6ec;color:#067754}
+.bdStage button:hover{color:#1554e4}
+.bdLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,29%);gap:17px;align-items:start}
+.bdBar,.bdCluster{flex-wrap:wrap}
+.bdBar{margin-bottom:15px;min-width:0}.bdBar h2,.bdBar h3{margin:0;overflow-wrap:anywhere}
+.bdBar .select{max-width:min(100%,305px)}.bdBar .select select{overflow:hidden;text-overflow:ellipsis}
+.bdBar h2{font-size:1.15rem}.bdLayout h3,.bdFileView h3{font-size:1rem;line-height:1.4}
+.bdHero{background:linear-gradient(105deg,#eff5ff,#f5f8ff);border:1px solid #dce7ff;color:#1c407a;padding:17px 18px;border-radius:12px;gap:18px;margin-bottom:18px;overflow-wrap:anywhere}
+.bdHero span,.bdMiniTitle{font-size:.88rem;color:#1754d8;font-weight:700;gap:7px}
+.bdHero h3{margin:7px 0;color:#122e63;font-size:1.13rem}.box .bdHero p,.bdResult article p{line-height:1.53;color:#3c557c;font-size:.94rem;margin:4px 0 0}
+.bdWeight{align-items:baseline;gap:2px;white-space:nowrap}.bdWeight b{font-size:1.6rem;color:#1954d6}.bdWeight small{font-size:.8rem}
+.bdSummary{position:sticky;top:80px;min-width:0}
+.bdScore{font-size:.9rem;color:#60708a;margin:12px 0 18px}
+.bdScore b{font-size:2rem;color:#162c54;letter-spacing:-.045em}
+.bdLine{padding:11px 0;font-size:.89rem;border-top:1px solid #e9eef6;color:#536580}.bdLine b{color:#1b335c}
+.bdSummary h3,.bdLeft>h3{margin:20px 0 10px}
+.bdHint,.bdFocus,.bdAssumption{background:#eef4ff;color:#284c86;padding:12px;border-radius:9px;font-size:.89rem;margin-bottom:9px;line-height:1.5}
+.bdHint small,.bdDesc small,.bdStats small,.bdResult small{display:block;color:#536987;font-size:.8rem;margin-top:4px;line-height:1.45}
+.bdSummary p,.bdLeft p.bdMeta,.box .bdAssumption{font-size:.875rem;line-height:1.55;color:#495f7e;margin:9px 0 14px}.bdMessage{color:#2557ad;overflow-wrap:anywhere}
+.bdRef{padding:14px;gap:12px;cursor:pointer;border:1px solid #dce4f0;border-radius:12px;margin-bottom:10px;transition:border-color .15s ease}
+.bdRef:hover,.bdRef.bdChecked{border-color:#8caff9}.bdRef.bdChecked{background:#f7faff}.bdRef .nIcon{align-self:flex-start}
+.bdRef input,.bdFlags input{width:17px;height:17px;flex-shrink:0;accent-color:#1d58e5}
+.bdDesc{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.35}.bdDesc b{font-size:.94rem}
+.bdTerms,.bdDesc em{display:block;margin-top:6px;font-size:.8rem;color:#087153;font-style:normal}.bdDesc em{color:#8f5217}
+.bdRank{text-align:right;font-size:.8rem;color:#5d708c}.bdRank b{display:block;color:#183865;font-size:1.08rem;margin-bottom:2px}
+.bdRefs{max-height:560px;overflow-y:auto;scrollbar-width:thin;margin-bottom:16px}
+.bdFields,.bdFlags{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.bdFields[hidden]{display:none}.bdFull{grid-column:1/-1}
+.bdField{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0;color:#364e70;font-weight:600;font-size:.9rem}
+.bdField input,.bdField textarea,.bdField .select,#bdForm input[type=number]{background:white;font:400 .92rem/1.5 Inter,Arial;color:#183558;border-radius:9px;border:1px solid #d5deed;width:100%;max-width:100%;min-width:0}
+.bdField input,.bdField textarea,#bdForm input[type=number]{padding:9px 11px}
+.bdField textarea{min-height:75px;resize:vertical}.bdField .select{height:42px}
+.bdFlags{margin:10px 0 15px}.bdFlags label{background:#f6f8fd;cursor:pointer;padding:11px;font-size:.9rem;border-radius:9px;line-height:1.4}
+#bdPrice{margin-top:13px}.bdAssumption{margin:14px 0}
+.bdStats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:18px 0;gap:10px;border-top:1px solid #e5ebf4;padding-top:15px}
+.bdStats b{font-size:1.45rem;color:#143a7a}.bdStats small{font-size:.86rem;margin-top:1px}
+.bdResult .bdHero{margin-bottom:10px}.bdResearch summary{color:#124cd0;font-size:.9rem;cursor:pointer;padding-top:6px}
+.bdResearch article{border-top:1px solid #e6ebf5;padding:12px 0;margin-top:8px;overflow-wrap:anywhere}
+.bdFiles{display:grid;grid-template-columns:235px minmax(0,1fr);gap:16px;align-items:start}
+.bdFiles .bdNavFiles{display:grid;padding:10px;gap:5px}
+.bdNavFiles .btn{box-shadow:none;border:0;white-space:normal;text-align:left;justify-content:flex-start;font-size:.875rem;gap:9px;line-height:1.3;height:auto;min-height:39px;padding:9px}
+.bdFileView{scroll-margin-top:76px;min-width:0}.bdText{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f9ff;color:#19375b;padding:15px;font:14px/1.7 ui-monospace,monospace;max-height:72vh;border:1px solid #e1eafa;border-radius:12px;margin:0}
+.bdProto{border:none;width:100%;height:690px;border-radius:14px;background:#edf3ff}
+@media(max-width:1050px){.bdLayout{grid-template-columns:minmax(0,1fr) 263px}.bdHero{flex-wrap:wrap}.bdWeight{display:none}.bdFlags{grid-template-columns:1fr}}
+@media(max-width:930px){.bdLayout,.bdFiles{display:block}.bdFiles .bdNavFiles{display:flex;overflow:auto}.bdNavFiles .btn{flex:none;white-space:nowrap}.bdSummary{position:static}.bdFlags{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){
+ .bdStage button{font-size:.82rem;gap:5px;padding:8px 2px}.bdStage button span{font-size:.8rem;height:20px;width:20px;flex-shrink:0}
+ .bdFields,.bdFlags{grid-template-columns:minmax(0,1fr)}.bdRef .nIcon{display:none}.bdHero{padding:12px}.bdRef{padding:12px;gap:9px}
+ .bdBar .select{max-width:100%;width:100%}.bdBar .btn{font-size:.82rem;padding:0 9px}
+ .bdBar .btn.link{padding-left:0}.bdRefs{max-height:none}.bdStats{gap:5px}
+ .bdStats b{font-size:1.1rem}.bdStats small{font-size:.75rem}.bdText{padding:10px}.bdProto{height:740px}
+ .bdLeft .bdBar .btn.blue{width:100%}.bdResult .bdCluster .btn svg{display:none}.bdCluster{gap:6px}
+}
+

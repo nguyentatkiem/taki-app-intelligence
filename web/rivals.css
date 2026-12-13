@@ -1,0 +1,40 @@
+
+.rvVisual{margin-top:18px}.rvSplit>div>.box+.box{margin-top:16px}.rvIdentity a .ico{display:inline-block}.rvTopBar,.rvIdentity,.rvLine,.rvActions,.rvSelect,.rvVersion summary{display:flex;align-items:center;gap:10px}
+.rvTopBar,.rvLine,.rvVersion summary{justify-content:space-between}
+.rvTopBar,.rvActions,.rvSelect{flex-wrap:wrap}
+.rvTop .select,.rvCompare .select{max-width:min(330px,100%)}
+.rvTop select,.rvCompare select{white-space:nowrap;text-overflow:ellipsis}
+.rvIdentity{margin-top:18px;gap:14px;overflow-wrap:anywhere}
+.rvIdentity .nIcon{width:62px;height:62px;flex-basis:62px;border-radius:14px}.rvIdentity img{width:62px;height:62px}
+.rvIdentity h2{font-size:1.38rem;line-height:1.25;margin:0;letter-spacing:-.03em}.rvTop .rvIdentity p{margin:4px 0 0;color:#465d7d;font-size:.9rem}
+.rvIdentity a{color:#2055cc;text-decoration:none}.rvIdentity a svg{vertical-align:middle}
+.rvTop p.rvSub{margin:14px 0 0;color:#354b6e;max-width:75ch}
+.rvStamp,.rvImport,.rvLine small,.rvSource,.rvVersion small,.rvVersion summary span{font-size:.84rem;color:#556b88;line-height:1.55}
+.rvStamp{margin-top:14px}.rvImport{margin-top:6px}.rvImport summary,.rvVersion summary{cursor:pointer;color:#2252bc}.rvImport input{max-width:100%}
+.rvKpi b{overflow-wrap:anywhere;font-size:1.4rem}
+.rvSplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.rvSplit>div{min-width:0}.rvLine{padding:13px 0;border-bottom:1px solid #edf2f8}
+.rvLine div{min-width:112px}.rvLine b,.rvLine strong{font-size:.9rem;line-height:1.5}.rvLine small{display:block;margin-top:3px}
+.rvLine strong{color:#1c4d9b;max-width:56%;text-align:right;overflow-wrap:anywhere}
+.rvTabs button{flex:none}.rvTabs{gap:3px}.rvIdea{padding:15px 17px;background:#eff5ff;color:#213e77;border-radius:11px}.rvIdea b{font-size:1.02rem}
+.rvSplit p,.rvIdea p,.rvText{font-size:.97rem;line-height:1.55;margin:9px 0;overflow-wrap:anywhere}
+.rvIdea p:last-child{margin-bottom:0}.rvSplit .rvNumber{font-size:1.9rem;font-weight:700;color:#1455d9}
+.rvVersion,.rvEvent{padding:12px 0;border-top:1px solid #e5edf6;overflow-wrap:anywhere}.rvVersion summary span{text-align:right}.rvVersion summary b{font-size:.97rem}.rvVersion summary b:before{content:"+";display:inline-block;width:18px}
+.rvVersion[open] summary b:before{content:"−"}.rvVersion p{white-space:pre-wrap}
+.rvGallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(193px,100%),1fr));gap:13px}
+.rvThumb{min-width:0;text-align:left}.rvThumb span,.rvViewer{display:flex;align-items:center;justify-content:center;background:#eef3fb;overflow:hidden;border-radius:12px}
+.rvThumb span{aspect-ratio:3/4;box-shadow:inset 0 0 0 1px #d8e3f5;padding:9px}
+.rvThumb:hover span{outline:2px solid #225aee}
+.rvThumb img{width:100%;height:100%;object-fit:contain;border-radius:7px}
+.rvThumb b{margin:9px 0 2px;display:block;font-size:.94rem}.rvThumb small{color:#556981;font-size:.83rem}
+.rvViewer img{max-height:65dvh;max-width:100%;object-fit:contain}.rvActions{margin:7px 0}
+.rvTopBar .rvActions{margin:0}.rvCompare table :is(td,th){white-space:normal;min-width:120px;max-width:360px;overflow-wrap:anywhere}
+.rvCompare .head .row{min-width:0;max-width:100%}.rvStrategy h3{font-size:1.02rem;margin-top:16px}
+#rvKeyword input{max-width:100%;height:38px;padding:0 11px;min-width:0;flex:1 0 160px;border:1px solid #cedbef;border-radius:8px;font-size:.94rem}
+#view[aria-busy=true] button[data-act^="rv-"]:disabled{cursor:wait;opacity:.64}
+@media(max-width:1000px){.rvSplit{grid-template-columns:minmax(0,1fr);gap:0}.rvTopBar{align-items:flex-start}.rvSelect,.rvTopBar .rvActions{max-width:100%}}
+@media(max-width:650px){.rvGallery{grid-template-columns:1fr 1fr;gap:10px}.rvTop .rvActions .btn{height:35px;font-size:.85rem;padding:0 10px}.rvTop .rvActions .btn svg{display:none}
+.rvSelect,.rvSelect .select,.rvCompare .select{width:100%;min-width:0;max-width:100%}.rvIdentity h2{font-size:1.16rem}.rvIdentity .nIcon{flex-basis:52px;width:52px;height:52px}
+.rvIdentity img{width:52px;height:52px}.rvSplit .head{flex-wrap:wrap}.rvCompare .head{flex-direction:column;align-items:flex-start;gap:6px}.rvCompare .head .row{width:100%}
+.rvTabs{display:flex;flex-wrap:nowrap;overflow-x:auto}.rvVersion summary span{font-size:.8rem}}
+

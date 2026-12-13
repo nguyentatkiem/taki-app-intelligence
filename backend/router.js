@@ -1,0 +1,145 @@
+const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+function sourceDate(value){
+  if(!value)return null;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value))throw problem(400,'Ngày dữ liệu không hợp lệ.');
+  return value;
+}
+async function api(request,env,path,url){
+ const db=env.DB;if(!db) throw problem(503,'Cơ sở dữ liệu chưa kết nối.');
+ const isRead=request.method==='GET';
+ if(!isRead&&request.method!=='POST')throw problem(405,'Phương thức chưa được hỗ trợ.');
+ let body=Object.fromEntries(url.searchParams);
+ if(!isRead){
+   const origin=request.headers.get('Origin');
+   if(origin&&origin!==url.origin)throw problem(403,'Nguồn yêu cầu không hợp lệ.');
+   if(!request.headers.get('Content-Type')?.startsWith('application/json'))throw problem(415,'Yêu cầu cần dữ liệu JSON.');
+   const text=await request.text();if(text.length>(['/import-feed','/review-feed'].includes(path)?1500000:path==='/rival-capture'?120000:16000))throw problem(413,'Yêu cầu quá lớn.');
+   try{body=JSON.parse(text)}catch{throw problem(400,'JSON không hợp lệ.');}
+   if(!body||typeof body!=='object'||Array.isArray(body))throw problem(400,'Yêu cầu không hợp lệ.');
+ }
+ const readOnly = new Set(['/market','/evidence','/history','/countries','/plan','/reviews','/keyword','/spread','/search-app','/hunter','/project-specs','/hunter-detail','/niches','/niche-report','/idea-spec','/rival','/rival-plan','/rival-md','/builder','/builder-history','/business','/business-history','/business-report']);
+ // Same-origin JSON form of read-only requests for clients where URL queries are unavailable.
+ let reading=isRead;
+ if(path==='/query'&&!isRead){
+   path='/'+body.resource;
+   if(!readOnly.has(path))throw problem(400,'Tài nguyên đọc không hợp lệ.');
+   reading=true;
+ }
+ const scope=scopeOf(body),{store,country}=scope,day=sourceDate(body.day),key=scopeKey(scope);
+ if(reading&&path==='/business')return businessBoard(db,scope,day);
+ if(reading&&path==='/business-report')return biReport(db,scope,day,body);
+ if(reading&&path==='/business-history')return biCases(db,scope,body);
+ if(!reading&&path==='/business-case')return biCompute(db,scope,day,body);
+ if(reading&&path==='/builder')return builderCatalog(db,scope,day,body);
+ if(reading&&path==='/builder-history')return builderHistory(db,scope,body);
+ if(!reading&&path==='/builder-preview')return builderPack(db,scope,day,body,false);
+ if(!reading&&path==='/builder-save')return builderPack(db,scope,day,body,true);
+ if(reading&&path==='/rival')return rivalReport(db,scope,day,body);
+ if(reading&&path==='/rival-md')return rivalMarkdown(db,scope,day,body);
+ if(reading&&path==='/rival-plan')return rivalPlan(db);
+ if(!reading&&path==='/rival-capture')return captureListing(db,scope,body,day);
+ if(!reading&&path==='/rival-monitor')return watchRival(db,scope,body);
+ if(reading&&path==='/niche-report')return dailyIdeasMd(db,scope,body,day);
+ if(reading&&path==='/niches')return publicNiches(await readBrief(db,scope,day,body.briefId));
+ if(reading&&path==='/idea-spec')return nicheExport(db,scope,body,day);
+ if(!reading&&path==='/daily-ideas')return storeBrief(db,scope,day);
+ if(!reading&&path==='/niche-size')return volumeForNiche(db,scope,body,day);
+ if(!reading&&path==='/niche-search')return probeNiche(db,scope,body,day);
+ if(!reading&&path==='/save-idea-spec')return nicheExport(db,scope,body,day,true);
+ if(reading&&path==='/hunter')return hunt(db,scope,day);
+ if(reading&&path==='/project-specs')return storedSpecs(db,scope,body);
+ if(reading&&path==='/hunter-detail')return hunterDetail(db,scope,body,day);
+ if(!reading&&path==='/hunter-digest')return dailyOpportunities(db,scope,day);
+ if(!reading&&path==='/review-candidates')return reviewCandidates(db,scope,day,body);
+ if(!reading&&path==='/review-feed')return importReviewFeed(db,scope,body);
+ if(!reading&&path==='/blueprint')return prepareBlueprint(db,scope,body,day);
+ if(!reading&&path==='/freeze')return prepareBlueprint(db,scope,body,day,true);
+ if(path==='/plan'&&reading)return updatesDue(db);
+ if(path==='/import-feed'&&!reading)return importFeed(db,scope,body);
+ if(path==='/countries'&&reading)return coverage(db,scope);
+ if(path==='/spread'&&reading)return {items:await crossMarket(db,scope,validId(store,body.appId),day)};
+ if(!reading && path==='/batch')return scanBatch(db,body);
+ if(!reading && path==='/schedule')return setScheduled(db,scope,body.enabled,body.intervalDays);
+ if(!reading && path==='/discover')return findOutside(db,scope,body.term);
+ if(!reading && path==='/creative'){
+  const id=validId(store,body.appId);
+  await attributableApp(db,scope,id,body.chartId);
+  return creativeDetails(scope,id);
+ }
+ if(!reading && path==='/assistant')return askMarket(db,scope,body,day);
+ if(reading && path==='/search-app')return {app:await lookupFound(db,scope,validId(store,body.appId))};
+ if(!isRead && path==='/baseline'){const saved=[];for(const item of BASELINE)saved.push(await saveSnapshot(db,item.scope,item.raw,item.captured));return {saved};}
+ if(!isRead && path==='/collect')return scanChart(db,scope);
+ if(!isRead && path==='/daily'){
+   const outcomes=[];
+   for(const s of STORES){
+     try{outcomes.push({store:s,ok:true,...await scanChart(db,{store:s,country:'VN'})});}
+     catch(err){outcomes.push({store:s,ok:false,message:err.message});}
+   }
+   return {at:now(),ok:outcomes.every(v=>v.ok),outcomes};
+ }
+ if(reading&&path==='/market'){
+   const dataset=await market(db,scope,day);
+   const [watches,tasks,runs,reports,keywords]=await Promise.all([
+    list(db,'SELECT * FROM watches WHERE store=? AND country=? ORDER BY title',store,country),
+    list(db,'SELECT * FROM opportunities WHERE store=? AND country=? ORDER BY updated_at DESC LIMIT 150',store,country),
+    list(db,'SELECT started_at,finished_at,status,detail FROM source_runs WHERE scope=? ORDER BY started_at DESC LIMIT 8',key),
+    dataset.chart?list(db,'SELECT id,provider,generated_at,content FROM ai_reports WHERE chart_id=? ORDER BY generated_at DESC',dataset.chart.id):[],
+    list(db,`SELECT term,MAX(observed_at) AS scanned_at FROM keyword_scans WHERE store=? AND country=? GROUP BY term_key ORDER BY scanned_at DESC LIMIT 50`,store,country)
+   ]);
+   return {...dataset,feedUrl:store==='ios'?appleFeedUrl(scope):null,watches,tasks,runs,reports:reports.map(r=>({...JSON.parse(r.content),generated:r.generated_at})),keywords,modelReady:Boolean(env.OPENAI_API_KEY||env.OLLAMA_URL)};
+ }
+ if(reading&&path==='/evidence')return entryAt(db,required(body.chartId,120,'mã bảng'),scope,validId(store,body.appId));
+ if(reading&&path==='/history')return {rows:await historyFor(db,scope,validId(store,body.appId),day)};
+ if(path==='/keyword'){
+    const scan=await saveSearch(db,scope,required(body.term,120,'từ khóa'),!reading);
+    return {scan,rank:scan&&body.appId?rankOf(scan.rows,body.appId):null};
+ }
+ if(path==='/reviews'){
+    const id=validId(store,body.appId);
+    if(!reading)await attributableApp(db,scope,id,body.chartId);
+    return {scan:await appReviews(db,scope,id,!reading)};
+ }
+ if(!isRead&&path==='/watch'){
+   const id=validId(store,body.appId);
+   if(body.enabled===false){await sql(db,'DELETE FROM watches WHERE store=? AND country=? AND app_id=?',store,country,id).run();return {enabled:false};}
+   const saved=await sql(db,'SELECT title FROM watches WHERE store=? AND country=? AND app_id=?',store,country,id).first();
+   const entry=saved||await attributableApp(db,scope,id,body.chartId);
+   const n=Number(body.threshold??20);
+   if(!Number.isInteger(n)||n<1||n>100)throw problem(422,'Ngưỡng phải là số nguyên từ 1 đến 100.');
+   await sql(db,`INSERT INTO watches VALUES(?,?,?,?,?) ON CONFLICT(store,country,app_id) DO UPDATE SET threshold=excluded.threshold,title=excluded.title`,store,country,id,entry.title,n).run();
+   return {enabled:true,threshold:n};
+ }
+ if(!isRead&&path==='/opportunity')return writeTask(db,scope,body);
+ if(!isRead&&path==='/report')return generateReport(db,env,await market(db,scope,day),body.mode==='llm'?'llm':'rules');
+ throw problem(404,'Đường dẫn không tồn tại.');
+}
+const service={
+ async fetch(request,env){
+  const url=new URL(request.url),path=url.pathname;
+  if(path==='/api/health')return json({service:'TAKI App Intelligence',version:'1.9',storage:!!env.DB});
+  if(path.startsWith('/api/')){
+    try{return json(await api(request,env,path.slice(4),url));}
+    catch(err){return json({error:err.status?err.message:'Tác vụ chưa hoàn tất. Kiểm tra kết nối cơ sở dữ liệu và thử lại.'},err.status||500);}
+  }
+  if(request.method!=='GET'&&request.method!=='HEAD')return new Response(null,{status:405});
+  const businessPath=path.match(/^\/business\/([A-Z]{2})\/(\d{4}-\d{2}-\d{2})\.zip$/);
+  if(businessPath){
+   try{
+    const report=await biReport(env.DB,scopeOf({country:businessPath[1]}),businessPath[2]);
+    return new Response(request.method==='HEAD'?null:createBuildZip(report.files),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="TAKI_BI_'+report.country+'_'+report.day+'.zip"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+   }catch(err){return json({error:err.status?err.message:'Không thể xuất báo cáo.'},err.status||500);}
+  }
+  const packPath=path.match(/^\/packs\/([a-f0-9]{64})\.zip$/);
+  if(packPath){
+    const row=await sql(env.DB,'SELECT contents,data_day,niche FROM builder_packs WHERE id=?',packPath[1]).first();
+    if(!row)return json({error:'Không tìm thấy bộ đặc tả.'},404);
+    return new Response(request.method==='HEAD'?null:createBuildZip(JSON.parse(row.contents).files),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="TAKI_'+row.niche+'_'+row.data_day+'.zip"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+  }
+  if(path==='/source.zip')return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(SOURCE_ZIP),c=>c.charCodeAt(0)),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="TAKI_App_Intelligence_v1.9.zip"','Cache-Control':'no-store'}});
+  const asset=Object.hasOwn(assets,path)?assets[path]:null;
+  if(!asset)return new Response('Not found',{status:404});
+  return new Response(request.method==='HEAD'?null:asset.body,{headers:{'Content-Type':asset.type,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});
+ }
+};
+export default service;

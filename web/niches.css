@@ -1,0 +1,64 @@
+
+.nCards>div:first-child b{color:#1555df}
+.nControls,.nBtns,.nLine,.nActions,.nFilters,.nEyebrow,.nTitle,.nApp,.nSize,.nFeedback b{display:flex;align-items:center;gap:10px}
+.nControls,.nTitle,.nLine{justify-content:space-between}
+.nControls{margin-bottom:14px;flex-wrap:wrap}.nControls .hTabs{margin:0;gap:4px}
+.nBtns{gap:14px}.nFilters{padding:15px;border-bottom:1px solid #e5ebf3;flex-wrap:wrap}
+.nFilters .select{max-width:42%;height:38px}.nFilters .select select{text-overflow:ellipsis}
+.nFilters .hSearch{min-width:120px;flex:1}
+.nFilters #nQuery{font:inherit;font-size:.875rem;border:none;box-shadow:none;outline:none;min-width:0;width:100%;height:32px;padding:0}
+.nGrid{display:grid;grid-template-columns:minmax(330px,36%) minmax(0,1fr);gap:16px;align-items:start}
+.nGrid .nSide{padding:0;overflow:hidden}
+#nList{overflow:auto;max-height:820px;scrollbar-width:thin}
+#nList>.btn{margin:0 16px 16px}
+.nChoice{display:flex;align-items:center;gap:12px;padding:14px 16px;width:100%;text-align:left;border-bottom:1px solid #edf1f6;min-height:75px}
+.nChoice:last-child{border:0}.nChoice:hover{background:#f8faff}.nChoice[aria-pressed=true]{background:#ecf3ff;box-shadow:inset 3px 0 #205ded}
+.nChoice[aria-pressed=true] .nChoiceText b{color:#174cca}
+.nIcon{height:42px;width:42px;flex:0 0 42px;border-radius:11px;overflow:hidden;background:#e7eefb;display:grid;place-content:center;font-size:1rem;color:#174cca;box-shadow:0 0 0 1px #1028580a}
+.nIcon img{width:42px;height:42px;object-fit:cover}
+.nChoiceText{min-width:0;flex:1}.nChoiceText b,.nChoiceText small,.nPriority b,.nPriority small,.nNumbers small,.nApp small,.nChecks small{display:block;line-height:1.45}
+.nChoiceText b{font-size:.94rem;letter-spacing:-.01em}
+.nChoiceText small,.nNumbers small,.nPriority small,.nApp small,.nChecks small,.nDate{color:#576b87;font-size:.8125rem}
+.nPriority{text-align:right;line-height:1.2}.nPriority b{font-size:1.05rem}.nPriority em{font-style:normal;font-size:.78rem;color:#086959}
+.nGrid .nMain{padding:clamp(16px,2vw,26px);overflow-wrap:anywhere;scroll-margin-top:78px}
+.nLine{flex-wrap:wrap}.nLine>span:not(.nTag){color:#546a86;font-size:.88rem}
+.nEyebrow{font-size:.89rem;font-weight:700;gap:7px;color:#2355b7}
+.nTag{font-weight:600;background:#eff3fa;color:#435775;font-size:.8rem;border-radius:7px;line-height:1.35;padding:5px 9px}
+.nTag.mint{color:#076a4b;background:#e0f8ee}.nTag.amber{background:#fff3d9;color:#925600}
+.nTitle{margin:15px 0 18px;gap:20px}.nTitle h2{font:700 clamp(1.4rem,2vw,1.8rem)/1.25 Inter,Arial;letter-spacing:-.035em}
+.nGrid .nMain p{font-size:.97rem;line-height:1.55;margin:6px 0;color:#3c506d}
+.nTitle .hDial{width:88px}.nTitle .hDial b{width:74px}.nTitle .hDial:hover{box-shadow:0 0 0 4px #eef3ff}
+.nNumbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:12px;background:#f4f7fc;padding:14px 0}
+.nNumbers>div{padding:0 clamp(10px,1.35vw,18px)}
+.nNumbers>div+div{border-left:1px solid #dce5f0}
+.nNumbers b{font-size:1.35rem;display:block;letter-spacing:-.03em;margin:4px 0}
+.nNumbers span{color:#374b69;font-weight:600;font-size:.875rem}
+.nMore{margin:10px 0 15px;scroll-margin-top:80px}.nMore summary{font-size:.875rem;color:#2054c2;font-weight:600;cursor:pointer;padding:5px 0}
+.nFeedback{margin:13px 0;background:#f1f6ff;border:1px solid #dbe7ff;border-radius:11px;padding:13px 15px;color:#264b8b}
+.nGrid .nFeedback p{font-size:.9rem;margin-bottom:0}
+.nMain h3{font-size:1rem;line-height:1.4;margin:16px 0 4px}.nSteps{padding:0 0 0 22px;margin:7px 0 14px}
+.nSteps li{line-height:1.5;color:#374967;padding:2px;font-size:.96rem}
+.nSteps li::marker{color:#1a54ce;font-weight:700}
+.nActions{margin:18px 0;flex-wrap:wrap}
+.nSize{border:1px solid #dfe6f0;padding:15px;border-radius:12px;margin:18px 0 13px;gap:13px}
+.nSize>svg{color:#2755bd;flex-shrink:0}.nSize>div{flex:1}.nSize b,.nApp b{font-size:.92rem}
+.nGrid .nSize p{font-size:.87rem;margin:3px 0}.nApp{border-bottom:1px solid #e9eef6;padding:10px 0}.nApp>div{flex:1;min-width:0}
+.nEvidence{padding:8px 0}.nEvidence h3{margin:0}.nEvidence .nApp+h3{margin-top:20px}
+.nChecks>div{color:#38516f;font-size:.9rem;padding:10px 0;border-top:1px solid #e5ebf4}
+.hDialog label.nCheck{display:flex;align-items:center;gap:7px;line-height:1.5}.hDialog .nCheck input{width:18px;height:18px}
+.hDialog:has(#nVolume) .hCols{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hDialog:has(table) .table-wrap td{white-space:normal;line-height:1.6;font-size:.88rem}
+.nDate{display:block;margin:0 0 10px}.nFeedback small{display:block;font-size:.84rem}
+@media(max-width:1120px){.nGrid{grid-template-columns:318px minmax(0,1fr)}.nChoice{padding:11px 12px;gap:9px}.nFilters{padding:12px;gap:6px}.nChoiceText b{font-size:.89rem}.nMain .nSize>svg{display:none}}
+@media(max-width:920px){
+ .nGrid{display:block}.nGrid #nList{max-height:266px}.nGrid .nSide{margin-bottom:13px}.nControls .hTabs{overflow:auto;flex-wrap:nowrap;max-width:100%}.nControls .hTabs button{flex-shrink:0}
+}
+@media(max-width:580px){
+ .nSize{flex-wrap:wrap;gap:7px;padding:12px}.nSize>div{min-width:135px}
+ .nTitle{align-items:flex-start;gap:10px}.nTitle .hDial{width:64px}.nTitle .hDial b{width:54px;font-size:1.13rem}
+ .nGrid .nMain{padding:14px}.nNumbers>div{padding:0 8px}.nNumbers span,.nNumbers small{font-size:.79rem}.nNumbers b{font-size:1.1rem}
+ .nApp .nIcon{display:none}.nGrid .nMain p,.nSteps li{font-size:.93rem}
+ .nBtns{width:100%;justify-content:space-between}
+ .hDialog:has(#nVolume) .hCols{grid-template-columns:1fr}.nActions .btn{padding:0 8px;font-size:.82rem}
+}
+

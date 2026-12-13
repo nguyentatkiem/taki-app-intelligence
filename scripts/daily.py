@@ -1,0 +1,155 @@
+"""Collector for the private TAKI Site. Supply the authorized service credential on stdin."""
+import concurrent.futures
+import getpass
+import json
+import sys
+import subprocess
+import urllib.error
+import urllib.request
+from urllib.parse import urlsplit
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+def request_json(url, payload=None, access=None):
+    headers = {'Accept': 'application/json'}
+    body = None
+    if payload is not None:
+        headers['Content-Type'] = 'application/json'
+        body = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+    if access:
+        headers['OAI-Sites-Authorization'] = 'Bearer ' + access
+    request = urllib.request.Request(url, data=body, headers=headers)
+    opener = urllib.request.build_opener(NoRedirect())
+    with opener.open(request, timeout=68) as result:
+        return json.load(result)
+
+
+def run(origin, access):
+    site = urlsplit(origin)
+    if site.scheme != 'https' or not site.hostname or site.username or site.password or site.path not in ('', '/'):
+        raise ValueError('Expected the verified https origin of the private Site')
+    def post(path, args):
+        return request_json(origin.rstrip('/')+'/api/'+path, args, access)
+
+    def collect(group):
+        try:
+            result=post('batch', {'items':group})
+            return result['outcomes']
+        except (OSError,KeyError,ValueError):
+            return [{**scope, 'ok':False, 'message':'Batch request incomplete'} for scope in group]
+
+    def refresh_one(row):
+        scope = {field:row[field] for field in ('store','country','collection','category')}
+        try:
+            if 'HTTP 403' not in row.get('message',''):
+                retried=collect([scope])[0]
+                if retried.get('ok') or row['store']!='ios':
+                    return retried
+            if row['store']=='ios':
+                query=post('query',dict(resource='market',**scope))
+                url=query['feedUrl']
+                parsed=urlsplit(url)
+                if parsed.scheme!='https' or parsed.hostname not in ('itunes.apple.com','rss.marketingtools.apple.com'):
+                    raise ValueError('Unexpected RSS provider')
+                rss=request_json(url)
+                saved=post('import-feed',dict(feed=rss['feed'],**scope))
+                return {**scope,**saved,'ok':saved.get('matched',False)}
+            return collect([scope])[0]
+        except (OSError,ValueError,KeyError) as problem:
+            return {**scope,'ok':False,'message':type(problem).__name__}
+
+    plan=post('query', {'resource':'plan'})
+    todo=plan['items']
+    groups=[todo[i:i+4] for i in range(0,len(todo),4)]
+    results=[]
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+        for batch in pool.map(collect,groups):
+            results.extend(batch)
+        failed=[i for i,r in enumerate(results) if not r.get('ok')]
+        for idx,retry in zip(failed,pool.map(refresh_one,[results[i] for i in failed])):
+            results[idx]=retry
+    for r in results:
+        if r.get('day')!=plan['day'] or ('readback' in r and r['readback']!=r['id']):
+            r['ok']=False
+            r.setdefault('message','Check date or stored revision')
+    digests=[]
+    for row in results:
+        if not row.get('ok') or (row['country'],row['category'],row['collection']) != ('VN','all','top_free'):
+            continue
+        query={'store':row['store'],'country':'VN'}
+        try:
+            current=post('query',dict(resource='market',**query))
+            if current['chart']['id']!=row['id'] or len(current['rows'])!=row['count']:
+                row.update(ok=False,message='Stored rows differ from collection receipt')
+                continue
+            post('report',dict(mode='rules',**query))
+            summary=post('hunter-digest',dict(day=plan['day'],**query))
+            if summary['day']!=plan['day'] or summary['store']!=row['store'] or not summary['digestId']:
+                raise ValueError('Digest scope mismatch')
+            digests.append(dict(store=row['store'],id=summary['digestId'],countries=summary['countries'],
+                                comparable=summary['comparable'],eligible=summary['eligible'],
+                                shortlist=[a['id'] for a in summary['shortlist']]))
+        except (OSError,KeyError,ValueError):
+            row.update(ok=False,message='Report or verification step failed')
+    ideas=None
+    home=[r for r in results if r['country']=='VN' and r['category'] in ['all','games'] and r['collection']=='top_free']
+    if any(r.get('ok') for r in home):
+        try:
+            edition=post('daily-ideas',dict(day=plan['day'],country='VN'))
+            saved=post('query',dict(resource='niches',country='VN',day=plan['day'],briefId=edition['id']))
+            if (edition['id']!=saved['id'] or saved['day']!=plan['day'] or saved['country']!='VN'
+                or saved['picks']!=edition['picks'] or len(set(saved['picks']))!=len(saved['picks']) or len(saved['picks'])>10):
+                raise ValueError('Invalid opportunity report')
+            ideas=dict(id=saved['id'],day=saved['day'],positions=saved['positions'],topics=len(saved['items']),
+                       titles=[next(i['name'] for i in saved['items'] if i['key']==k) for k in saved['picks']])
+        except (OSError,ValueError,KeyError,StopIteration):
+            ideas={'error':'Could not verify the VN daily brief'}
+    competitors={'captured':0,'errors':[]}
+    try:
+        tracking=post('query',{'resource':'rival-plan'})
+        if tracking['day']!=plan['day']:
+            raise ValueError('Day rollover')
+        for item in tracking['items']:
+            try:
+                request=dict(day=tracking['day'],**item)
+                try:
+                    receipt=post('rival-capture',request)
+                except urllib.error.HTTPError as failure:
+                    # When the listing parser cannot read the public page, try the same shared extractor locally.
+                    # Respect explicit access refusals and rate limits, without retrying them.
+                    error=failure.read(1024).decode('utf8',errors='replace')
+                    if failure.code!=502 or 'HTTP 429' in error or 'HTTP 403' in error:
+                        raise
+                    try:
+                        from public_profile import collect as public_listing
+                        profile=public_listing(item['store'],item['country'],item['appId'])
+                        receipt=post('rival-capture',dict(file=profile,**request))
+                    except (ImportError,RuntimeError,TimeoutError,subprocess.SubprocessError) as source_error:
+                        raise ValueError('Public listing unavailable') from source_error
+                check=post('query',dict(resource='rival',day=tracking['day'],**item))
+                if check['evidence']['id']!=receipt['id'] or check['evidence']['day']!=tracking['day']:
+                    raise ValueError('Snapshot mismatch')
+                competitors['captured']+=1
+            except (OSError,ValueError,KeyError,TypeError) as exc:
+                competitors['errors'].append(dict(**item,reason=str(type(exc).__name__)))
+    except (OSError,ValueError,KeyError,TypeError):
+        competitors['errors'].append({'reason':'Could not verify listing follow-up plan'})
+    result={'competitors':competitors,'ideas':ideas,'digests':digests,'total':len(todo),'successful':sum(1 for r in results if r.get('ok')),
+            'positions':sum(r.get('count',0) for r in results if r.get('ok')),
+            'incomplete':[r for r in results if not r.get('ok')]}
+    print(json.dumps(result,ensure_ascii=False))
+    return 0 if len(results)==len(todo) and not result['incomplete'] and not (ideas or {}).get('error') and not competitors['errors'] else 1
+
+
+if __name__=='__main__':
+    if len(sys.argv)!=2:
+        raise SystemExit('Usage: python3 scripts/daily.py <verified-private-site-origin>')
+    credential=getpass.getpass('Sites service credential: ') if sys.stdin.isatty() else sys.stdin.readline().strip()
+    if not credential:
+        raise SystemExit('No service credential')
+    raise SystemExit(run(sys.argv[1],credential))
+

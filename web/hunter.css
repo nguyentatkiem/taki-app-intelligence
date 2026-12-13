@@ -1,0 +1,69 @@
+
+.hCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:15px;background:#fff;border:1px solid var(--border);padding:17px 0;margin:0 0 16px}
+.hCards>div{min-width:0;display:grid;gap:5px;align-content:start;padding:0 clamp(12px,1.7vw,28px)}
+.hCards>div+div{border-left:1px solid #e5ebf4}
+.hCards span{display:flex;align-items:center;gap:7px;color:#425677;font-size:.88rem;font-weight:600}
+.hCards svg{color:#245fe7}.hCards b{font-size:1.75rem;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.hCards small,.hScore small,.hMetric small,.hDial small,.hPages small{font-size:.79rem;color:#5c708c;font-weight:400}
+.hTabs,.hFilters,.hChips,.hPages,.hFooter{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hTabs{margin:5px 0 13px}.hTabs .btn{border-color:transparent;box-shadow:none;background:transparent;color:#52647e}
+.hTabs .btn.selected{background:#e3edff;color:#164bc5}
+.hFilters{margin-top:16px}.hBox{scroll-margin-top:78px}.hFilters .select{height:37px;font-size:.85rem}
+.hSearch{min-width:min(255px,100%);flex:1;display:flex;align-items:center;gap:7px;height:37px;padding:0 11px;border:1px solid #d7e0ec;border-radius:8px;color:#60718b}
+.hSearch input#hTerm{margin:0;width:100%;height:100%;border:none;border-radius:8px;font:inherit;font-size:.86rem;padding:0;box-shadow:none;outline:0;min-width:0}
+.hSearch:focus-within{outline:2px solid #9bb7ff}
+.hNote,.box p.hNote,.hDialog p.hNote,.hImport p{color:#536b89;font-size:.84rem;line-height:1.6;margin:9px 0 13px}
+#hRows{margin:0 -6px}#hRows th,#hRows td{padding:11px 9px}#hRows th:first-child{padding-left:14px}
+#hRows .rowTitle{max-width:276px;min-width:172px;overflow-wrap:anywhere}
+.hReason{font-size:.82rem;color:#4d617d;white-space:normal;line-height:1.52}
+.hScore{display:grid;gap:5px;min-width:65px;text-align:left;color:#134ed4}
+.hScore b{font-size:1rem}.hScore i{height:5px;border-radius:10px;background:linear-gradient(90deg,#2561e9 var(--score),#e6eefb var(--score))}
+.hScore:hover b{text-decoration:underline}.hPages{margin:12px 6px 0;justify-content:space-between}
+.hChips span{background:#edf3fd;color:#344f75;border-radius:7px;padding:6px 10px;font-size:.82rem}
+.hChips{margin:10px 0;max-width:550px}
+dialog:has(.hDialog){width:min(790px,95vw);max-width:95vw;max-height:92dvh}
+.hDialog{padding:0 23px 0;overflow-wrap:anywhere;font-size:.93rem;line-height:1.55}
+.hDialog>.head{position:sticky;top:0;z-index:3;margin:0;padding:18px 0 13px;background:#fff;border-bottom:1px solid #e2e9f4;flex-wrap:nowrap}
+.hDialog .head h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hDialog .hBody{padding:14px 0 18px}.hDialog p{margin:8px 0}.hDialog h3{font-size:1rem;margin:17px 0 6px}
+.hDialog form{padding:0;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.hDialog .btn.link{white-space:normal;height:auto;text-align:left;max-width:320px;line-height:1.45}
+.hDialog form label{min-width:0}.hDialog textarea{line-height:1.5}
+.hDialog textarea,.hDialog input,.hDialog select{width:100%}
+.hDialog .hPages{margin:0 0 10px}.hDialog .diag[hidden]{display:none}
+.hOverview{display:flex;align-items:center;gap:16px;background:#f2f6ff;border:1px solid #e0e9fa;border-radius:13px;padding:15px}
+.hOverview p{margin:0;color:#3c5473;font-size:.87rem}.hOverview small{color:#586d8a;font-size:.8rem}
+.hDial,.hDial b{display:grid;place-content:center;border-radius:50%;aspect-ratio:1}
+.hDial{width:83px;flex-shrink:0;background:conic-gradient(#255be4 var(--pct),#dce7fc 0)}
+.hDial b{font-size:1.45rem;line-height:1.12;background:white;color:#174ccc;width:69px;text-align:center}
+.hCols,.hMetrics{display:grid;grid-template-columns:1fr 1fr;gap:11px 18px}
+.hMetrics{gap:0 24px;margin:10px 0}
+.hMetric{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #edf1f7;gap:5px;padding:8px 0;font-size:.84rem}
+.hMetric b{white-space:nowrap}
+.hFacts{color:#536881;font-size:.82rem}.hAdvice{color:#224b80;padding:9px 13px;border-radius:10px;background:#f0f6ff;font-size:.89rem}
+.hDialog details,.hImport{font-size:.86rem;padding:12px 0;margin:5px 0}.hDialog summary,.hImport summary{cursor:pointer;color:#184fcf}
+.hImport a{color:#184fcf;text-decoration:underline}
+.hFooter{position:sticky;bottom:0;z-index:2;border-top:1px solid #e1e9f5;justify-content:flex-end;background:#fff;margin:9px 0 -17px;padding:13px 0}
+.hMD{overflow-wrap:anywhere;white-space:pre-wrap;background:#f7faff;margin:10px 0;border-radius:10px;padding:14px;border:1px solid #dde7f5;font:13px/1.65 ui-monospace,monospace}
+.hDialog [aria-busy=true],#dialog[aria-busy=true] button:disabled,#view[aria-busy=true] .hBox button:disabled{opacity:.65;cursor:wait}
+@media(max-width:940px){
+.hCards{grid-template-columns:1fr 1fr;padding:12px 0;row-gap:16px}.hCards>div:nth-child(3){border-left:0}
+}
+@media(max-width:620px){
+.hCols,.hMetrics{grid-template-columns:minmax(0,1fr)}.hCards span{font-size:.8rem}.hCards b{font-size:1.38rem}.hCards small{font-size:.74rem}
+.hTabs{flex-wrap:nowrap;overflow-x:auto;gap:3px;padding-bottom:3px}.hTabs .btn{font-size:.81rem;flex-shrink:0}
+.hFilters>.select{width:calc(50% - 5px)}.hFilters .select select{text-overflow:ellipsis}
+.hSearch{flex-basis:100%}.hDialog{padding:0 13px}.hDialog .hFooter .btn{font-size:.8rem;padding:0 9px}
+.hOverview{padding:10px;gap:9px}.hDial{width:70px}.hDial b{width:58px}
+#hRows table,#hRows tbody{display:block}#hRows thead{display:none}
+#hRows tr{border-top:1px solid #e6edf8;padding:12px 5px;display:grid;grid-template-columns:1fr auto auto;gap:6px 8px;align-items:center}
+#hRows td{display:block;padding:0;border:none;text-align:left}#hRows td:first-child{grid-column:1/3;min-width:0}
+#hRows td:nth-child(3){grid-row:2;grid-column:1}#hRows td:nth-child(3):before{content:"Hạng "}
+#hRows td:nth-child(4):before{content:"7 ngày "}#hRows td:nth-child(5):after{content:" nước"}
+#hRows td:nth-child(3),#hRows td:nth-child(4),#hRows td:nth-child(5){color:#60708e;font-size:.8rem}
+#hRows td:nth-child(6){grid-column:1/3;min-width:0}#hRows td:nth-child(7){justify-self:end}
+#hRows .rowTitle{min-width:0}#hRows .btn{padding:0 7px;font-size:.78rem}#hRows .btn svg{display:none}
+}
+
+.hScore b small,.hMetric b small{display:inline!important;margin-left:2px}.hScore b,.hMetric b{white-space:nowrap}.hFilters .select{max-width:185px}.hSearch{min-width:min(205px,100%)}.hFilters .select select{text-overflow:ellipsis}.hDialog .hMetric small{font-weight:400}.hDialog .hFooter{box-shadow:0 -4px 10px #fff}
+
