@@ -1,4 +1,4 @@
-# TAKI App Intelligence 2.1
+# TAKI App Intelligence 2.2
 
 Ứng dụng tiếng Việt giúp đội sản phẩm chọn ngách từ bảng xếp hạng App Store và Google Play, xem đối thủ, thử chi phí và giao đặc tả cho người lập trình.
 
@@ -13,6 +13,16 @@ npm start
 ```
 
 Mở [ứng dụng cục bộ](http://127.0.0.1:8787/). Dữ liệu thật trên trang riêng tư không đi cùng repo. Dùng **Lấy bảng**, hoặc dùng `npm run collect` để lấy dữ liệu từ mạng. Có thể xem [giao diện mẫu](http://127.0.0.1:8787/demo) khi ngoại tuyến. Dữ liệu mẫu không dùng để kết luận về thị trường hiện tại.
+
+## Kiểm chứng nhu cầu · V2.2
+
+Mở `/#p=validation` để xem ba ý tưởng ưu tiên kiểm chứng tuần này. Trang dùng ngày bảng thương mại đang chọn. Mỗi phiếu gắn với tác vụ cụ thể, nhóm người dùng, nhà phát hành, bằng chứng gốc, phần dữ liệu còn thiếu và phép thử đầu tiên. Có thể mở thẳng từ AI Money Radar, tải Markdown hoặc in một phiếu A4. Bản in ba phiếu nằm tại `/validation/VN/YYYY-MM-DD/week.html`.
+
+- **Hai điểm riêng**. Điểm thị trường cộng hạng tốt nhất (40), số loại bảng (20), độ phủ nhà phát hành (20) và số ngày trong tháng đã xuất hiện (20). Điểm bằng chứng cho MVP chỉ tăng khi nhận xét 1–2 sao nhắc cụm từ liên quan đến tác vụ. Số phản ánh đóng góp tối đa 40, số nhà phát hành ngoài nhà đầu tiên 30, số nhà phát hành có cùng một chủ đề đã phân loại 20 và độ rộng mẫu 10. Đây là thang sàng lọc nội bộ. Không suy ra tỷ lệ khách sẽ mua từ điểm này.
+- **Mẫu nhận xét**. Với mỗi mã đã khớp ý tưởng trong bảng trả phí/doanh thu ngày chọn, lấy lần đọc mới nhất trong 30 ngày. Loại ID trùng trong mẫu của từng mã. Chỉ tính bình luận đăng trong 180 ngày đến hết ngày quan sát. Không có ngày hợp lệ được ghi riêng. Mô hình chủ đề tiếng Việt/Anh chạy cục bộ trên nội dung cửa hàng. Cụm từ tác vụ được dò riêng. Mở từng nhóm để đối chiếu nguyên văn đã che thông tin liên hệ, sao, ngày, kho và mã nguồn. Nhóm cùng tên chính và nhà phát hành là ước lượng nhận diện sản phẩm, có thể sai khi tên được địa phương hóa.
+- **Giá và mô hình**. Đối chiếu lần ghi cuối cùng của hai ngày riêng biệt cho từng kho, quốc gia và mã app. Phân biệt giá trị thay đổi, trường vừa quan sát được và trường thiếu ở mốc sau. Thiếu nhãn thuê bao không đủ để kết luận app đã bỏ thuê bao.
+- **Hàng chờ**. Mỗi lượt lịch sáng của Việt Nam xử lý tối đa 12 nguồn. Giá đến hạn sau một ngày, nhận xét sau ba ngày. Giữ vị trí cho app dẫn đầu các ngách được Money Radar ưu tiên và dành phần còn lại luân phiên giữa các ngách. Bảng hàng chờ hiển thị phạm vi, ngày lấy trước và lỗi nguồn. Lượt thất bại có thể được chọn lại từ ngày sau. Từng tác vụ có khóa ngắn và biên nhận riêng để tránh ghi trùng khi chạy lại.
+- **API**. `POST /api/query` với `resource=validation` đọc bảng, `resource=validation-brief` kèm `key` đọc phiếu. `POST /api/validation-refresh` dùng `day, country, store, appId, chartId, kind` từ hàng chờ. Trình thu `scripts/daily.py` gọi `scripts/validation_daily.py` rồi đối chiếu biên nhận với kết quả đã lưu. Dữ liệu thử trong bộ kiểm thử dùng SQLite tạm.
 
 ## AI Money Radar · V2.1
 

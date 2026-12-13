@@ -43,7 +43,7 @@ function moneyCost(t){
 }
 function moneyDetail(a){
  const b=detail.money,t=b.catalog[a.key],p=a.profile,s=a.signals[0];
- const idea=t?`<div class="scIdea"><small>MVP cho một người · ${esc(t.label)}</small><h3>${esc(t.name)}</h3><p>${esc(t.audience)}. ${esc(t.promise)}</p><p>${esc(t.price)}</p>${moneyCost(t)}</div>
+ const idea=t?`<div class="scIdea"><small>MVP cho một người · ${esc(t.label)}</small><h3>${esc(t.name)}</h3><p>${esc(t.audience)}. ${esc(t.promise)}</p><p>${esc(t.price)}</p>${moneyCost(t)}${mrBtn("Xem phiếu kiểm chứng","validate",t.key,"soft")}</div>
  <details><summary>Vì sao được ${a.score} điểm</summary><p>Hạng ${a.factors[0]}/45 · Hai loại bảng ${a.factors[1]}/15 · Số ngày ${a.factors[2]}/15 · Độ khó ${a.factors[3]}/25.</p><p>Tên khớp “${esc(a.word)}”. Cần kiểm tra nhu cầu với đúng nhóm khách hàng.</p></details>`:msg('Chưa ghép được một MVP cụ thể từ tên ứng dụng.');
  return `<section class="box scDetail"><div class="scFlex"><div><h2>${esc(a.title)}</h2><small>${storeNames[a.store]} · ${esc(a.publisher||a.id)}</small></div>${mrBtn('Hồ sơ đối thủ','rival',a.ref,'soft')}</div>
  <div class="scFacts"><div><small>Trả phí tốt nhất</small><b>${mrRank(a.paid)}</b></div><div><small>Doanh thu tốt nhất</small><b>${mrRank(a.gross)}</b></div><div><small>Trong tháng</small><b>${a.days} ngày</b></div></div>${idea}
@@ -89,6 +89,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act^="mr-"]');if(!el||pending||hBusy||!detail.money)return;
  const action=el.dataset.act.slice(3),arg=el.dataset.arg,b=detail.money;
+ if(action==='validate'){navigate({page:'validation',day:b.day,niche:arg});return;}
  if(action==='tab'){mr.tab=arg;mr.search='';mr.limit=18;render();return;}
  if(action==='more'||action==='focus'){if(action==='more')mr.limit+=25;else mr.ref=arg;$('#mrBody').innerHTML=moneyList();
   if(action==='focus'&&window.matchMedia('(max-width: 980px)').matches)$('#mrDetail')?.scrollIntoView({block:'start'});return;}

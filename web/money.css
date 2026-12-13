@@ -6,3 +6,8 @@
 .mrPick h3{margin:6px 0;color:#153760}.mrPick small,.mrBudget small{color:#536780}
 .mrApp .scSideHead{position:static}.mrApp details{overflow-wrap:anywhere}
 @media(max-width:650px){.mrApp .scFacts{grid-template-columns:repeat(2,minmax(0,1fr))}.mrApp .scFilters input{width:100%}}
+
+.vaApp blockquote{margin:12px 0;border-left:3px solid #82a8df;padding:5px 14px;background:#f5f8fc;overflow-wrap:anywhere}
+.vaApp blockquote p{margin:3px 0 6px;white-space:pre-line}.vaApp blockquote small{color:#445b76}
+.vaApp details{margin:8px 0;padding:7px 0;border-bottom:1px solid #dbe3ec}.vaApp summary{cursor:pointer}
+.vaApp .select{margin-bottom:10px}.vaApp a{color:#1c53a1}.vaApp .head .row{flex-wrap:wrap;gap:12px}

@@ -64,6 +64,13 @@
       "when": 1797139200000,
       "tag": "0008_scanner",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797142800000,
+      "tag": "0009_validation",
+      "breakpoints": true
     }
   ]
 }

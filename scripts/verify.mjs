@@ -434,3 +434,4 @@ assert.equal((await worker.fetch(new Request('https://app.example/business/MY/'+
 console.log('Passed business ranking, trend thresholds, partial charts, Wilson estimates, scenarios, payback, isolated history and export.');
 await import('./verify-scanner.mjs');
 await import('./verify-money.mjs');
+await import('./verify-validation.mjs');

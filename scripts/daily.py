@@ -179,11 +179,16 @@ def run(origin, access):
         competitors['errors'].append({'reason':'Could not verify listing follow-up plan'})
     scanner=verify_scanner(post,plan['day'])
     money=verify_money(post,plan['day'],results)
-    result={'money':money,'scanner':scanner,'competitors':competitors,'ideas':ideas,'digests':digests,'total':len(todo),'successful':sum(1 for r in results if r.get('ok')),
+    from validation_daily import refresh_validation
+    try:
+        validation=refresh_validation(post,plan['day'])
+    except (OSError,KeyError,ValueError,TypeError):
+        validation={'error':'Could not verify the validation board'}
+    result={'validation':validation,'money':money,'scanner':scanner,'competitors':competitors,'ideas':ideas,'digests':digests,'total':len(todo),'successful':sum(1 for r in results if r.get('ok')),
             'positions':sum(r.get('count',0) for r in results if r.get('ok')),
             'incomplete':[r for r in results if not r.get('ok')]}
     print(json.dumps(result,ensure_ascii=False))
-    return 0 if len(results)==len(todo) and not result['incomplete'] and not (ideas or {}).get('error') and not competitors['errors'] and not scanner.get('error') and not money.get('error') else 1
+    return 0 if len(results)==len(todo) and not result['incomplete'] and not (ideas or {}).get('error') and not competitors['errors'] and not scanner.get('error') and not money.get('error') and not validation.get('error') and not validation.get('failed') else 1
 
 
 if __name__=='__main__':

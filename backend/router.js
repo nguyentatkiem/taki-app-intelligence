@@ -17,7 +17,7 @@ async function api(request,env,path,url){
    try{body=JSON.parse(text)}catch{throw problem(400,'JSON không hợp lệ.');}
    if(!body||typeof body!=='object'||Array.isArray(body))throw problem(400,'Yêu cầu không hợp lệ.');
  }
- const readOnly = new Set(['/market','/evidence','/history','/countries','/plan','/reviews','/keyword','/spread','/search-app','/hunter','/project-specs','/hunter-detail','/niches','/niche-report','/idea-spec','/rival','/rival-plan','/rival-md','/builder','/builder-history','/business','/business-history','/business-report','/scanner','/money']);
+ const readOnly = new Set(['/market','/evidence','/history','/countries','/plan','/reviews','/keyword','/spread','/search-app','/hunter','/project-specs','/hunter-detail','/niches','/niche-report','/idea-spec','/rival','/rival-plan','/rival-md','/builder','/builder-history','/business','/business-history','/business-report','/scanner','/money','/validation','/validation-brief']);
  // Same-origin JSON form of read-only requests for clients where URL queries are unavailable.
  let reading=isRead;
  if(path==='/query'&&!isRead){
@@ -26,6 +26,13 @@ async function api(request,env,path,url){
    reading=true;
  }
  const scope=scopeOf(body),{store,country}=scope,day=sourceDate(body.day),key=scopeKey(scope);
+ if(reading&&path==='/validation')return validationBoard(db,country,day);
+ if(!reading&&path==='/validation-refresh')return validationRefresh(db,scope,day,body);
+ if(reading&&path==='/validation-brief'){
+  const b=await validationBoard(db,country,day),c=b.cards.find(x=>x.key===body.key);
+  if(!c)throw problem(404,'Chưa có phiếu cho ý tưởng trong ngày đã chọn.');
+  return {key:c.key,day:b.day,text:validationBrief(b,c)};
+ }
  if(reading&&path==='/money')return {...await moneyBoard(db,country,day),modelReady:!!(env.OPENAI_API_KEY||env.OLLAMA_URL)};
  if(!reading&&path==='/money-plan')return moneyPlan(db,env,country,day,body.mode??'rules');
  if(reading&&path==='/scanner')return scanRead(db,day,body);
@@ -122,12 +129,21 @@ async function api(request,env,path,url){
 const service={
  async fetch(request,env){
   const url=new URL(request.url),path=url.pathname;
-  if(path==='/api/health')return json({service:'TAKI App Intelligence',version:'2.1',storage:!!env.DB});
+  if(path==='/api/health')return json({service:'TAKI App Intelligence',version:'2.2',storage:!!env.DB});
   if(path.startsWith('/api/')){
     try{return json(await api(request,env,path.slice(4),url));}
     catch(err){return json({error:err.status?err.message:'Tác vụ chưa hoàn tất. Kiểm tra kết nối cơ sở dữ liệu và thử lại.'},err.status||500);}
   }
   if(request.method!=='GET'&&request.method!=='HEAD')return new Response(null,{status:405});
+  const valPath=path.match(/^\/validation\/([A-Z]{2})\/(\d{4}-\d{2}-\d{2})\/([a-z0-9_-]+)\.html$/);
+  if(valPath){
+   try{
+    const b=await validationBoard(env.DB,scopeOf({country:valPath[1]}).country,sourceDate(valPath[2]));
+    const cards=valPath[3]==='week'?b.cards.slice(0,3):b.cards.filter(c=>c.key===valPath[3]);
+    if(!cards.length)throw problem(404,'Chưa có phiếu trong phạm vi này.');
+    return new Response(request.method==='HEAD'?null:validationPrint(b,cards),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'" }});
+   }catch(err){return json({error:err.status?err.message:'Không thể đọc phiếu kiểm chứng.'},err.status||500);}
+  }
   const moneyPath=path.match(/^\/money\/([A-Z]{2})\/(\d{4}-\d{2}-\d{2})\.zip$/);
   if(moneyPath){
    try{
@@ -158,7 +174,7 @@ const service={
     if(!row)return json({error:'Không tìm thấy bộ đặc tả.'},404);
     return new Response(request.method==='HEAD'?null:createBuildZip(JSON.parse(row.contents).files),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="TAKI_'+row.niche+'_'+row.data_day+'.zip"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
   }
-  if(path==='/source.zip')return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(SOURCE_ZIP),c=>c.charCodeAt(0)),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="TAKI_App_Intelligence_v2.1.zip"','Cache-Control':'no-store'}});
+  if(path==='/source.zip')return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(SOURCE_ZIP),c=>c.charCodeAt(0)),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="TAKI_App_Intelligence_v2.2.zip"','Cache-Control':'no-store'}});
   const asset=Object.hasOwn(assets,path)?assets[path]:null;
   if(!asset)return new Response('Not found',{status:404});
   return new Response(request.method==='HEAD'?null:asset.body,{headers:{'Content-Type':asset.type,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});
