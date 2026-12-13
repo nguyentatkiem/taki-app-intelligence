@@ -129,9 +129,10 @@ async function validationBoard(db,country,day){
    const due=!observed||observed<=shiftDay(date,kind==='profile'?-1:-3);
    if(!due)continue;
    const att=attemptMap.get(a.ref+'|'+kind);
-   const state=att?.day===date?att.status:'pending';
+   const cooling=att?.status==='failed'&&/HTTP (403|429)\b/.test(att.detail||'')&&att.day>shiftDay(date,-7);
+   const state=att?.day===date?att.status:cooling?'cooldown':'pending';
    const available=state==='pending'||(state==='running'&&Date.parse(att.updated_at)<Date.now()-180000);
-   queue.push({kind,ref:a.ref,store:a.store,appId:a.id,title:a.title,key:a.key,chartId:item.chart,country,day:date,state,detail:att?.day===date?att.detail:null,last:observed||null,attempt:att?.day||null,available,best:a.best});
+   queue.push({kind,ref:a.ref,store:a.store,appId:a.id,title:a.title,key:a.key,chartId:item.chart,country,day:date,state,detail:att?.day===date||cooling?att.detail:null,last:observed||null,attempt:att?.day||null,available,best:a.best});
   }
  }
  for(const g of groups.values()){
@@ -155,7 +156,15 @@ async function validationBoard(db,country,day){
  const lane=kind=>{
   const eligible=jobs.filter(x=>x.kind===kind);
   const pinned=eligible.filter(x=>anchors.has(x.ref)).slice(0,3);
-  return [...pinned,...eligible.filter(x=>!pinned.includes(x))];
+  const ordered=[...pinned,...eligible.filter(x=>!pinned.includes(x))];
+  if(!ordered.length)return [];
+  const first=ordered[0].store,left=ordered.filter(x=>x.store===first),right=ordered.filter(x=>x.store!==first);
+  const balanced=[];
+  for(let i=0;i<Math.max(left.length,right.length);i++){
+   if(left[i])balanced.push(left[i]);
+   if(right[i])balanced.push(right[i]);
+  }
+  return balanced;
  };
  const profileJobs=lane('profile'),reviewJobs=lane('reviews');
  const batch=[];for(let i=0;i<Math.max(profileJobs.length,reviewJobs.length);i++){if(reviewJobs[i])batch.push(reviewJobs[i]);if(profileJobs[i])batch.push(profileJobs[i]);}

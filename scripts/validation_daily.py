@@ -29,6 +29,10 @@ def refresh_validation(post, day, country='VN', limit=12):
             r.update(status='failed', detail='Source receipt mismatch')
     picks = [{'name': c['name'], 'market': c['marketScore'], 'evidence': c['evidenceScore'],
               'samples': c['sample'], 'aligned': c['aligned'], 'next': c['action']} for c in after['picks']]
+    # A documented store rejection is a partial data result. Receipt and service failures still fail verification.
+    incomplete = [r for r in attempted if r['status'] != 'done']
+    degraded = len([r for r in incomplete if 'HTTP 403' in (r.get('detail') or '') or 'HTTP 429' in (r.get('detail') or '')])
     return {'day': day, 'country': country, 'counts': after['counts'], 'picks': picks, 'attempted': attempted,
+            'sourceLimited': degraded, 'verificationFailed': len(incomplete) - degraded,
             'failed': sum(r['status'] == 'failed' for r in attempted)}
 

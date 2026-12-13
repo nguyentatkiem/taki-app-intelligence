@@ -46,8 +46,8 @@ function valPrices(c,b){
  }).join(''));
 }
 function valQueue(b){
- const states={pending:'Chờ cập nhật',failed:'Nguồn lỗi',running:'Đang cập nhật',done:'Đã xử lý'};
- return panel('Nguồn đến hạn · '+b.queue.length,'<p>Lịch sáng xử lý tối đa 12 tác vụ, chia cho hồ sơ giá và nhận xét. Giá đến hạn sau một ngày, nhận xét sau ba ngày. Các ngách được luân phiên lấy mẫu.</p>'+
+ const states={pending:'Chờ cập nhật',cooldown:'Chờ nguồn mở lại',failed:'Nguồn lỗi',running:'Đang cập nhật',done:'Đã xử lý'};
+ return panel('Nguồn đến hạn · '+b.queue.length,'<p>Lịch sáng xử lý tối đa 12 tác vụ, chia cho hồ sơ giá và nhận xét. Giá đến hạn sau một ngày, nhận xét sau ba ngày. Lượt lấy mẫu luân phiên giữa hai kho và các ngách. Nguồn từ chối hoặc giới hạn tần suất được lùi bảy ngày cho hồ sơ đó.</p>'+
  table(['Ứng dụng','Kho','Nguồn','Lần thấy gần nhất','Trạng thái',''],b.queue.slice(val.offset,val.offset+30).map(q=>[esc(q.title),storeNames[q.store],q.kind==='reviews'?'Nhận xét':'Giá và mô hình',dayText(q.last),esc((states[q.state]||q.state)+(q.detail?` · ${q.detail}`:``)),b.day===isoDay()&&q.available?vaBtn('Lấy nguồn','refresh',q.ref+'~'+q.kind,'link'):'—']))+
  (val.offset>0?vaBtn('Trang trước','prev','','soft'):'')+(val.offset+30<b.queue.length?vaBtn('Trang sau','next','','soft'):''));
 }

@@ -188,7 +188,7 @@ def run(origin, access):
             'positions':sum(r.get('count',0) for r in results if r.get('ok')),
             'incomplete':[r for r in results if not r.get('ok')]}
     print(json.dumps(result,ensure_ascii=False))
-    return 0 if len(results)==len(todo) and not result['incomplete'] and not (ideas or {}).get('error') and not competitors['errors'] and not scanner.get('error') and not money.get('error') and not validation.get('error') and not validation.get('failed') else 1
+    return 0 if len(results)==len(todo) and not result['incomplete'] and not (ideas or {}).get('error') and not competitors['errors'] and not scanner.get('error') and not money.get('error') and not validation.get('error') and not validation.get('verificationFailed') else 1
 
 
 if __name__=='__main__':
