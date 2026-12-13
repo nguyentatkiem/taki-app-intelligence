@@ -1,4 +1,4 @@
-# TAKI App Intelligence 1.9
+# TAKI App Intelligence 2.0
 
 Ứng dụng tiếng Việt giúp đội sản phẩm chọn ngách từ bảng xếp hạng App Store và Google Play, xem đối thủ, thử chi phí và giao đặc tả cho người lập trình.
 
@@ -13,6 +13,37 @@ npm start
 ```
 
 Mở [ứng dụng cục bộ](http://127.0.0.1:8787/). Dữ liệu thật trên trang riêng tư không đi cùng repo. Dùng **Lấy bảng**, hoặc dùng `npm run collect` để lấy dữ liệu từ mạng. Có thể xem [giao diện mẫu](http://127.0.0.1:8787/demo) khi ngoại tuyến. Dữ liệu mẫu không dùng để kết luận về thị trường hiện tại.
+
+## Cơ hội quốc tế · V2.0
+
+Mở **Cơ hội quốc tế** trong thanh điều hướng hoặc dùng `/#p=scanner`. Chọn ngày theo giờ Việt Nam. Màn hình sử dụng các bảng miễn phí tổng hợp từ 32 nước. Việt Nam là mốc đối chiếu của 31 nước còn lại. Mỗi kho chỉ dùng Top 100 để so ngang. Nếu Google Play Việt Nam có hạng 101–200, hồ sơ vẫn hiển thị hạng đã biết bên ngoài Top 100. Xem **32 thị trường** để kiểm tra độ phủ, nguồn và hai mốc so sánh. Trang đọc dữ liệu đã thu thập, không tự gửi thêm truy vấn ra cửa hàng.
+
+- **Top 100** chọn tối đa 100 cặp kho và mã app từ các ứng dụng vào Top 50 ở ít nhất một nước khác, có ngách và ít nhất một mã tham chiếu còn lại cùng ngách, cùng kho. Đổi bộ lọc sẽ xếp lại trong phạm vi lọc. Hai mã có thể cùng thương hiệu và nhiều mã có thể cùng ý tưởng. Tên được ghép theo cụm từ có biên từ. Khi tên bản địa khác nhau, ưu tiên nhóm có nhiều lần khớp nhất rồi ưu tiên hạng tốt nhất. Không ghép app theo tên giữa hai kho.
+- **Chênh lệch VN** yêu cầu Top 20 ở tối thiểu hai nước khác và đủ Top 100 Việt Nam cùng kho. Phân biệt hạng 51–100, hạng sau 100 và chưa đủ dữ liệu. Chưa thấy trong Top 100 không cho biết mức sử dụng hoặc khả năng tải tại Việt Nam.
+- **Tăng nhanh** yêu cầu đang ở Top 50 và tăng tối thiểu 10 bậc trong một ngày hoặc 25 bậc trong bảy ngày tại cùng nước, cùng mã, kho, nguồn và bảng. Không gán hạng giả cho app vắng ở mốc trước. Xem riêng mục ra mắt trong 90 ngày khi chưa có lịch sử. Một lần quan sát ngày phát hành gần đây tại một nước không đảm bảo đây là ngày phát hành toàn cầu.
+- **Ngách tiềm năng** đếm riêng từng kho. Ưu tiên ngách khi có ít nhất hai mã vào Top 20 ở tổng cộng ba nước ngoài Việt Nam trở lên và tối đa ba tên khớp trong Top 100 Việt Nam. Cần kiểm tra bằng từ khóa bản địa. Các ngách thiếu từ khóa có thể bị đếm thiếu.
+- **Bản tin CEO** tách năm hướng kiểm chứng thuộc các ngách khác nhau từ danh sách đầu. Bản ZIP gồm 10 tệp. Mở `00_BAN_TIN_CEO.html` để đọc ngoại tuyến hoặc in. Các tệp còn lại gồm bản Markdown, bảng ưu tiên, chênh lệch, tăng hạng, thị trường, ngách, thứ hạng theo nước, dữ liệu JSON và app mới. Xuất theo toàn bộ báo cáo ngày. Không áp dụng bộ lọc tạm của giao diện.
+- **Tải đặc tả lập trình** dùng một hồ sơ chính và tối đa ba mã cùng ngách. Bộ 14 tệp gồm đặc tả, màn hình, API, SQLite, danh sách việc, bản mẫu và `13_thi_truong.md`. Tên dự án và các gợi ý lấy từ mẫu theo ngách. Không có lệnh gọi mô hình ngôn ngữ trả phí. Thông tin từ cửa hàng là dữ liệu tham khảo. Thử với người dùng Việt Nam trước khi quyết định đầu tư.
+
+### Điểm quốc tế
+
+| Thành phần | Tối đa | Cách tính |
+| --- | ---: | --- |
+| Hạng tốt nhất ngoài Việt Nam | 25 | Top 5, 10, 20, 50 và 100 lần lượt nhận 25, 21, 17, 10 và 5 điểm |
+| Phạm vi | 20 | Mỗi nước khác vào Top 50 cộng 4 điểm, tối đa 20 |
+| Chênh lệch | 20 | Khi đạt tiêu chí, ngoài Top 100 VN được 20, hạng 51–100 được 12 |
+| Mật độ tên khớp | 15 | Đủ tín hiệu quốc tế và có tối đa ba tên ở Việt Nam được 15, bốn hoặc năm tên được 7 |
+| Tăng hạng | 15 | Tăng nhanh được 15, có tăng nhưng dưới ngưỡng được 5 |
+| Phát hành | 5 | Có ngày phát hành trong 90 ngày tại một thị trường khác |
+
+Điểm ưu tiên nghiên cứu và độ phủ tiêu chí tách riêng. Dữ liệu thiếu không cộng điểm. Khi bằng điểm, lần lượt xếp theo độ phủ tiêu chí, số nước đạt Top 20, hạng cao nhất và mã hồ sơ. V1.9 và V2.0 đo các tiêu chí khác nhau. Không dùng hai loại điểm để so sánh trực tiếp.
+
+### Cập nhật và mở lại báo cáo
+
+- Sau các bước thu thập, `scripts/daily.py` gọi `POST /api/scanner-save` với `day` lấy từ kế hoạch. Tập lệnh đọc lại `POST /api/query` với `resource=scanner`, `edition`, `receipt=true` và đúng ngày. Nếu mã, danh sách, số lượng hoặc ngày khác nhau thì báo lỗi. Không ghi đè bản đã lưu. Chạy lại khi cùng tập bảng nguồn và phiên bản tính điểm sẽ dùng lại bản cũ. Khi có thêm bảng trong ngày, lưu một bản mới. Quy trình giữ riêng các lỗi thu thập và lỗi bản tin.
+- API đọc `POST /api/query` với `resource=scanner` và `day` tùy chọn trả bảng, tín hiệu, tiêu chí và lịch sử. Chỉ định `edition` để mở đúng bản cũ. `GET /scanner/<edition>.zip` trả báo cáo. `POST /api/scanner-spec` với `day`, `edition` và `ref` hợp lệ trả bộ đặc tả. Bản lưu giữ nguồn và điểm lúc kết xuất. Đặc tả tạo khi bấm nút bằng mẫu tại phiên bản đang chạy.
+- Máy chủ ghi dữ liệu vào bảng `scanner_editions` qua migration `0008_scanner.sql`. Dữ liệu snapshot nén gzip và mã hóa base64 để tương thích D1 và SQLite. Bản mã nguồn không chứa dữ liệu vận hành. Các bài thử `scripts/verify-scanner.mjs` dùng SQLite trong bộ nhớ. Chạy `npm test` sau khi build để kiểm tra toàn bộ phiên bản.
+- Cài riêng trên máy không tự tạo tác vụ đám mây. Để tạo báo cáo qua giao diện, lấy dữ liệu ở Thị trường quốc tế, sau đó bấm **Báo cáo CEO**. Bản trực tuyến sử dụng lịch quét có sẵn lúc 04:30 giờ Việt Nam.
 
 ## Hiệu quả kinh doanh · V1.9
 

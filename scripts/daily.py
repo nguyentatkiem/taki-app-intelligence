@@ -28,6 +28,27 @@ def request_json(url, payload=None, access=None):
         return json.load(result)
 
 
+def verify_scanner(post, day):
+    # Repeating a request for an unchanged input set is idempotent.
+    error = None
+    for _ in range(2):
+        try:
+            receipt = post('scanner-save', {'day': day})
+            board = post('query', {'resource': 'scanner', 'edition': receipt['id'], 'day': day, 'receipt': True})
+            if (not receipt.get('created') or receipt != board or board.get('day') != day
+                    or len(set(board['top'])) != len(board['top']) or len(board['top']) != min(100,board['counts']['eligible'])):
+                raise ValueError('Unexpected daily report')
+            return {'day':day, 'id':board['id'], 'coverage':board['counts'], 'missing':board['missing'],
+                    'top':len(board['top']), 'leaders':board['leaders']}
+        except urllib.error.HTTPError as exc:
+            if exc.code < 500:
+                return {'error': 'Report HTTP '+str(exc.code)}
+            error = 'HTTP '+str(exc.code)
+        except (OSError, KeyError, ValueError, TypeError) as exc:
+            error = type(exc).__name__
+    return {'error': 'Scanner readback failed ('+str(error)+')'}
+
+
 def run(origin, access):
     site = urlsplit(origin)
     if site.scheme != 'https' or not site.hostname or site.username or site.password or site.path not in ('', '/'):
@@ -138,11 +159,12 @@ def run(origin, access):
                 competitors['errors'].append(dict(**item,reason=str(type(exc).__name__)))
     except (OSError,ValueError,KeyError,TypeError):
         competitors['errors'].append({'reason':'Could not verify listing follow-up plan'})
-    result={'competitors':competitors,'ideas':ideas,'digests':digests,'total':len(todo),'successful':sum(1 for r in results if r.get('ok')),
+    scanner=verify_scanner(post,plan['day'])
+    result={'scanner':scanner,'competitors':competitors,'ideas':ideas,'digests':digests,'total':len(todo),'successful':sum(1 for r in results if r.get('ok')),
             'positions':sum(r.get('count',0) for r in results if r.get('ok')),
             'incomplete':[r for r in results if not r.get('ok')]}
     print(json.dumps(result,ensure_ascii=False))
-    return 0 if len(results)==len(todo) and not result['incomplete'] and not (ideas or {}).get('error') and not competitors['errors'] else 1
+    return 0 if len(results)==len(todo) and not result['incomplete'] and not (ideas or {}).get('error') and not competitors['errors'] and not scanner.get('error') else 1
 
 
 if __name__=='__main__':

@@ -17,7 +17,7 @@ async function api(request,env,path,url){
    try{body=JSON.parse(text)}catch{throw problem(400,'JSON không hợp lệ.');}
    if(!body||typeof body!=='object'||Array.isArray(body))throw problem(400,'Yêu cầu không hợp lệ.');
  }
- const readOnly = new Set(['/market','/evidence','/history','/countries','/plan','/reviews','/keyword','/spread','/search-app','/hunter','/project-specs','/hunter-detail','/niches','/niche-report','/idea-spec','/rival','/rival-plan','/rival-md','/builder','/builder-history','/business','/business-history','/business-report']);
+ const readOnly = new Set(['/market','/evidence','/history','/countries','/plan','/reviews','/keyword','/spread','/search-app','/hunter','/project-specs','/hunter-detail','/niches','/niche-report','/idea-spec','/rival','/rival-plan','/rival-md','/builder','/builder-history','/business','/business-history','/business-report','/scanner']);
  // Same-origin JSON form of read-only requests for clients where URL queries are unavailable.
  let reading=isRead;
  if(path==='/query'&&!isRead){
@@ -26,6 +26,9 @@ async function api(request,env,path,url){
    reading=true;
  }
  const scope=scopeOf(body),{store,country}=scope,day=sourceDate(body.day),key=scopeKey(scope);
+ if(reading&&path==='/scanner')return scanRead(db,day,body);
+ if(!reading&&path==='/scanner-save')return scanReceipt(await scanEdition(db,nicheDay(day),body,true));
+ if(!reading&&path==='/scanner-spec')return scannerSpec(db,day,body);
  if(reading&&path==='/business')return businessBoard(db,scope,day);
  if(reading&&path==='/business-report')return biReport(db,scope,day,body);
  if(reading&&path==='/business-history')return biCases(db,scope,body);
@@ -117,12 +120,19 @@ async function api(request,env,path,url){
 const service={
  async fetch(request,env){
   const url=new URL(request.url),path=url.pathname;
-  if(path==='/api/health')return json({service:'TAKI App Intelligence',version:'1.9',storage:!!env.DB});
+  if(path==='/api/health')return json({service:'TAKI App Intelligence',version:'2.0',storage:!!env.DB});
   if(path.startsWith('/api/')){
     try{return json(await api(request,env,path.slice(4),url));}
     catch(err){return json({error:err.status?err.message:'Tác vụ chưa hoàn tất. Kiểm tra kết nối cơ sở dữ liệu và thử lại.'},err.status||500);}
   }
   if(request.method!=='GET'&&request.method!=='HEAD')return new Response(null,{status:405});
+  const scanPath=path.match(/^\/scanner\/([0-9a-f]{64})\.zip$/);
+  if(scanPath){
+   try{
+    const r=await scanEdition(env.DB,null,{edition:scanPath[1]});
+    return new Response(request.method==='HEAD'?null:createBuildZip(scannerFiles(r)),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="TAKI_CEO_'+r.day+'.zip"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+   }catch(err){return json({error:err.status?err.message:'Không thể xuất báo cáo điều hành.'},err.status||500);}
+  }
   const businessPath=path.match(/^\/business\/([A-Z]{2})\/(\d{4}-\d{2}-\d{2})\.zip$/);
   if(businessPath){
    try{
@@ -136,7 +146,7 @@ const service={
     if(!row)return json({error:'Không tìm thấy bộ đặc tả.'},404);
     return new Response(request.method==='HEAD'?null:createBuildZip(JSON.parse(row.contents).files),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="TAKI_'+row.niche+'_'+row.data_day+'.zip"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
   }
-  if(path==='/source.zip')return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(SOURCE_ZIP),c=>c.charCodeAt(0)),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="TAKI_App_Intelligence_v1.9.zip"','Cache-Control':'no-store'}});
+  if(path==='/source.zip')return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(SOURCE_ZIP),c=>c.charCodeAt(0)),{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="TAKI_App_Intelligence_v2.0.zip"','Cache-Control':'no-store'}});
   const asset=Object.hasOwn(assets,path)?assets[path]:null;
   if(!asset)return new Response('Not found',{status:404});
   return new Response(request.method==='HEAD'?null:asset.body,{headers:{'Content-Type':asset.type,'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});

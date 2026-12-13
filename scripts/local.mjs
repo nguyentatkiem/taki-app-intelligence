@@ -61,6 +61,13 @@ export function openDatabase(file) {
       sqlite.exec('COMMIT');
     } catch (error) {sqlite.exec('ROLLBACK'); throw error;}
   }
+  if (!sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='scanner_editions'").get()) {
+    sqlite.exec('BEGIN');
+    try {
+      sqlite.exec(readFileSync(new URL('../drizzle/0008_scanner.sql',import.meta.url),'utf8'));
+      sqlite.exec('COMMIT');
+    } catch (error) {sqlite.exec('ROLLBACK'); throw error;}
+  }
   function bind(statement,params) {
     return {bind:(...values)=>bind(statement,values),first:async()=>sqlite.prepare(statement).get(...params)||null,
       all:async()=>({results:sqlite.prepare(statement).all(...params)}),

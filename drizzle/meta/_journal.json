@@ -57,6 +57,13 @@
       "when": 1797135600000,
       "tag": "0007_business",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797139200000,
+      "tag": "0008_scanner",
+      "breakpoints": true
     }
   ]
 }
