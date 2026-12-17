@@ -1,6 +1,83 @@
 # TAKI App Intelligence 3.0
 
-Ứng dụng tiếng Việt giúp đội sản phẩm chọn ngách từ bảng xếp hạng App Store và Google Play, xem đối thủ, thử chi phí và giao đặc tả cho người lập trình.
+**Theo dõi thứ hạng trên App Store và Google Play, tìm cơ hội sản phẩm và kiểm chứng nhu cầu trước khi viết code.**
+
+[Chạy trên máy](#khoi-dong) · [Tra cứu 33 màn hình](docs/README.md) · [Thực hành với CapCut](#thuc-hanh) · [Sao lưu và xử lý lỗi](docs/06-van-hanh.md#su-co) · [Tài liệu kỹ thuật](#ky-thuat)
+
+[![AI App Factory mở ý tưởng TAKI Cắt Đơn, hiển thị điểm, ước tính ngày công và các ứng dụng tham chiếu](docs/images/factory.webp)](docs/05-tao-san-pham.md#factory)
+
+*Ảnh chụp bản localhost V3.0 trong môi trường thực hành. Xếp hạng là các mốc lịch sử. Dữ liệu thử nghiệm, nhận xét, chi phí và doanh thu trong hướng dẫn dùng để minh họa.*
+
+## Anh chị muốn làm gì?
+
+| Mục tiêu | Hướng dẫn có ảnh | Kết quả nhận được |
+|---|---|---|
+| Xem app nào lên hạng ở Việt Nam | [01 · Bảng xếp hạng và thị trường](docs/01-thi-truong.md) | Bảng lọc theo kho, quốc gia, ngày và danh mục |
+| So sánh đối thủ, tìm từ khóa | [02 · Ứng dụng, đối thủ và ASO](docs/02-doi-thu.md) | Lịch sử hạng, thay đổi trang ứng dụng và ngưỡng cảnh báo |
+| Tìm ngách, kiểm tra khả năng kiếm tiền | [03 · Cơ hội và hiệu quả kinh doanh](docs/03-co-hoi.md) | Top 100 quốc tế, tín hiệu thương mại và kịch bản chi phí |
+| Phân tích nhận xét và đo nhu cầu | [04 · Kiểm chứng sản phẩm](docs/04-kiem-chung.md) | Phiếu bằng chứng và tỷ lệ hoàn thành, trả tiền |
+| Chuyển ý tưởng thành dự án | [05 · AI App Factory và AI App Builder](docs/05-tao-san-pham.md) | Đặc tả 13 tệp hoặc bộ bàn giao Codex 16 tệp |
+| Hỏi trợ lý, lập bản tin, giữ dữ liệu | [06 · Báo cáo và vận hành](docs/06-van-hanh.md) | Markdown, CSV, bản in, dữ liệu đồng bộ và bản sao SQLite |
+
+<a name="khoi-dong"></a>
+
+## Chạy lần đầu
+
+Nếu đang đọc bản ZIP tải từ ứng dụng, mở [sổ tay có ảnh trên GitHub](https://github.com/nguyentatkiem/taki-app-intelligence/tree/main/docs) bằng tài khoản có quyền vào kho mã. Thư mục ảnh chỉ có trong bản lấy từ GitHub.
+
+### Đã có gói Mac Apple Silicon
+
+Giải nén, mở ứng dụng **TAKI App Intelligence** trên macOS 13.5 trở lên rồi đợi trình duyệt mở đúng cổng. Gói Mac đã có Node.js. Hướng dẫn [sao lưu và chuyển phiên bản](docs/06-van-hanh.md#factory-local) dành cho người đang dùng bản cũ.
+
+### Chạy từ GitHub
+
+Cần Git, Node.js từ **22.13** và Python 3. Dùng tài khoản đã được cấp quyền vào repo. Không cần cài thêm thư viện npm.
+
+```bash
+git clone https://github.com/nguyentatkiem/taki-app-intelligence.git
+cd taki-app-intelligence
+npm run build
+npm test
+TAKI_DISABLE_TIMER=1 npm start
+```
+
+Mở [localhost](http://127.0.0.1:8787/) hoặc [bản mẫu ngoại tuyến](http://127.0.0.1:8787/demo). Lệnh trên tắt bộ hẹn giờ cho lần chạy thử này. Muốn dùng lịch đã lưu, dừng bằng `Ctrl+C` rồi chạy `npm start` trong cùng thư mục. Lịch có thể chạy bù khi mở máy chủ.
+
+> **Repo mới chưa có lịch sử riêng của anh chị.** Chọn **Bảng xếp hạng → App Store → Việt Nam → Miễn phí → Tổng hợp → Lấy bảng từ App Store**. Làm tương tự cho Google Play. Xem [ảnh lần đầu mở](docs/01-thi-truong.md#first) nếu bảng chưa có dữ liệu.
+
+<a name="thuc-hanh"></a>
+
+## Thực hành với CapCut
+
+1. Mở [Bảng xếp hạng](docs/01-thi-truong.md#charts), tìm `CapCut`. Nếu app nằm ngoài bảng, dùng [Tìm trên cửa hàng](docs/02-doi-thu.md#discover).
+2. Chọn [Hồ sơ ứng dụng](docs/02-doi-thu.md#apps). Kiểm tra mã ứng dụng và ngày quan sát trước khi đọc biến động.
+3. Vào [Phân tích đánh giá](docs/04-kiem-chung.md#reviews), lọc nhận xét điểm thấp. Kiểm tra xem người viết có thực sự nhắc đến việc tạo nhiều phiên bản video hay không.
+4. Mở [AI App Factory](docs/05-tao-san-pham.md#factory), chọn **Dựng video ngắn** nếu ngách xuất hiện. Thử cho năm chủ shop tạo ba đoạn mở đầu từ một video trong năm phút.
+5. Ghi số người tự hoàn thành và số người thực trả tiền ở [Kết quả thử MVP](docs/04-kiem-chung.md#experiments). Khi đủ căn cứ, [xuất bộ bàn giao](docs/05-tao-san-pham.md#factory-zip).
+
+| [Theo dõi thứ hạng](docs/01-thi-truong.md#charts) | [Đọc tín hiệu thương mại](docs/03-co-hoi.md#money) |
+|---|---|
+| [![Bảng hạng và hai cột so sánh với ngày trước](docs/images/charts.webp)](docs/01-thi-truong.md#charts) | [![Màn hình sàng lọc ý tưởng theo tín hiệu thương mại](docs/images/money.webp)](docs/03-co-hoi.md#money) |
+| [Kiểm tra nhu cầu](docs/04-kiem-chung.md#validation) | [Bàn giao đặc tả](docs/05-tao-san-pham.md#builder-pack) |
+| [![Ba phiếu ưu tiên thử trong tuần](docs/images/validation.webp)](docs/04-kiem-chung.md#validation) | [![Nội dung đặc tả, bản mẫu và nút tải ZIP](docs/images/builder-pack.webp)](docs/05-tao-san-pham.md#builder-pack) |
+
+## Đọc đúng số liệu
+
+- Chỉ so sánh hai mốc cùng kho, nước, loại bảng, danh mục và nguồn. Biến động ngày cần hai ngày liền kề theo giờ Việt Nam. Dấu **—** có nghĩa là thiếu căn cứ tính.
+- **Top doanh thu** là thứ hạng. Muốn có số tiền, xem [ước tính có mốc tham chiếu](docs/05-tao-san-pham.md#factory-forecast) hoặc [báo cáo của chính mình](docs/03-co-hoi.md#owned).
+- Mặc định có 32 thị trường, tối đa 100 vị trí App Store và 200 vị trí Google Play. Một số báo cáo chỉ xét Top 100 mỗi bảng. [Độ phủ dữ liệu](docs/01-thi-truong.md#healthdata) cho biết số ngày quan sát được.
+- Có thể dùng quy tắc tích hợp mà không cần khóa AI. Kết nối dịch vụ ngoài là tùy chọn, có thể tốn phí. Không đưa khóa, tệp SQLite hay báo cáo kinh doanh lên Git.
+
+**Phiên bản tài liệu.** Ảnh được chụp trên V3.0. [Bản vá 3.0.1](https://github.com/nguyentatkiem/taki-app-intelligence/commit/b6ec9a2bb7e2f3ce486d1c0976279b6a30cd7226) bổ sung kiểm tra ngày lịch sử, thứ tự bản cập nhật, dữ liệu nhập và lựa chọn ý tưởng MVP. [Xem các lưu ý khi đối chiếu](docs/06-van-hanh.md#phien-ban).
+
+<a name="ky-thuat"></a>
+
+## Tài liệu kỹ thuật
+
+[Tra cứu theo màn hình trên GitHub](https://github.com/nguyentatkiem/taki-app-intelligence/tree/main/docs) · [Nhập báo cáo nhà phát hành](scripts/owned-reports.md) · [Mã nguồn bộ thu thập](scripts/daily.py)
+
+<details>
+<summary><strong>Mở tài liệu chi tiết theo phiên bản, công thức chấm điểm, API, triển khai và nguồn tham khảo</strong></summary>
 
 ## V3.0 · AI App Factory
 
@@ -268,3 +345,5 @@ Worker JavaScript và Cloudflare D1 vận hành trên Site riêng tư. Quyền t
 Bản sao các tệp tham chiếu và giấy phép MIT nằm ở `upstream/`. Font Inter và biểu tượng Lucide dùng theo giấy phép tại `src/Inter.txt` và `src/Lucide.txt`.
 
 Lịch ASO dùng chung thời gian chờ theo cửa hàng. Nếu nguồn trả HTTP 429, các công việc còn lại được giữ để chạy lại sau thời điểm cho phép. Chạy `scripts/photo_campaign.py URL --status` để đọc số mẫu theo thị trường.
+
+</details>
